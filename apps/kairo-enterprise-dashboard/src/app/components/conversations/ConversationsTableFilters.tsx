@@ -222,6 +222,7 @@ const ConversationFiltersForm: FC = () => {
                 options={[
                   { label: "WhatsApp", value: "WHATSAPP" },
                   { label: "Instagram", value: "INSTAGRAM" },
+                  { label: "TikTok", value: "TIKTOK" },
                 ]}
                 onChange={(option: string | { value: string } | null) =>
                   setFilterChannel(
