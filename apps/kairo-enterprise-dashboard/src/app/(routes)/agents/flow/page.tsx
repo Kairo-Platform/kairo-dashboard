@@ -135,6 +135,13 @@ export default function FlowPage() {
     fetchFlowChannels().catch(() => {});
   };
 
+  const handleChannelDisconnected = (id: string) => {
+    setConnectedChannelIds((prev) =>
+      prev.filter((channelId) => channelId !== id),
+    );
+    fetchFlowChannels().catch(() => {});
+  };
+
   const infrastructures = FALLBACK_INFRASTRUCTURES.map((item) => ({
     ...item,
     isConnected:
@@ -266,6 +273,7 @@ export default function FlowPage() {
               <ConnectChannels
                 channels={channels}
                 onChannelConnected={handleChannelConnected}
+                onChannelDisconnected={handleChannelDisconnected}
                 onContinue={() => {
                   if (hasConfiguredInfrastructure) setFlowSetupCompleted(true);
                   else setCurrentStep(3);
@@ -286,6 +294,7 @@ export default function FlowPage() {
             variant="standalone"
             onBack={() => setView("dashboard")}
             onChannelConnected={handleChannelConnected}
+            onChannelDisconnected={handleChannelDisconnected}
           />
         ) : view === "add-infrastructure" ? (
           <ConnectInfrastructure

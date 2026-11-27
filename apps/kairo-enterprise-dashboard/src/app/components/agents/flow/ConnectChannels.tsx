@@ -29,6 +29,8 @@ import styled from "styled-components";
 import { getChannelBrandColor } from "./helpers";
 import { FALLBACK_CHANNELS } from "./resources";
 import type { FlowChannel } from "./types";
+import { ChannelAuthorizationButton } from "./ChannelAuthorizationButton";
+import { ChannelDisconnectButton } from "./ChannelDisconnectButton";
 
 const ConnectChannelsContainer = styled.div`
   max-width: 50rem;
@@ -49,7 +51,8 @@ const ConnectChannelsContainer = styled.div`
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    max-width: 20rem;
+    width: 100%;
+    min-width: 0;
     padding: 0.75rem 1rem;
     border-radius: 1rem;
     border: 1.5px solid ${(props) => props.theme.colors.gray_02};
@@ -281,6 +284,7 @@ type ConnectChannelsProps = {
   channels: FlowChannel[];
   onContinue?: () => void;
   onChannelConnected?: (channelId: string) => void;
+  onChannelDisconnected?: (channelId: string) => void;
   variant?: "setup" | "standalone";
   onBack?: () => void;
 };
@@ -289,6 +293,7 @@ export const ConnectChannels = ({
   channels,
   onContinue,
   onChannelConnected,
+  onChannelDisconnected,
   variant = "setup",
   onBack,
 }: ConnectChannelsProps) => {
@@ -306,11 +311,11 @@ export const ConnectChannels = ({
   const [selectedChannel, setSelectedChannel] = useState<FlowChannel | null>(
     null,
   );
-  const [showChannelPicker, setShowChannelPicker] = useState(false);
   const [config, setConfig] = useState<BackendChannelConfig | null>(null);
   const [values, setValues] = useState<ChannelFormValues>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingChannel, setLoadingChannel] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState<{
@@ -329,6 +334,7 @@ export const ConnectChannels = ({
   const loadConfig = async (channel: FlowChannel) => {
     const id = ++requestId.current;
     setIsLoading(true);
+    setLoadingChannel(channel.id);
     setLoadFailed(false);
     setConfig(null);
     setValues({});
@@ -336,6 +342,21 @@ export const ConnectChannels = ({
     try {
       const next = await loadChannelForm(channel.id);
       if (id !== requestId.current) return;
+      const nextFields = channelFormFields(next, channelFormValues(next));
+      if (
+        !next.enabled ||
+        !nextFields.length ||
+        nextFields.some(
+          (field) => field.visible && !channelInputTypes.has(field.type),
+        )
+      ) {
+        showErrorNotification({
+          message:
+            next.unavailableReason || "This channel is not available yet.",
+        });
+        return;
+      }
+      setSelectedChannel(channel);
       setConfig(next);
       setValues(channelFormValues(next));
       setConnectionOverrides((current) => ({
@@ -345,17 +366,26 @@ export const ConnectChannels = ({
     } catch {
       if (id === requestId.current) setLoadFailed(true);
     } finally {
-      if (id === requestId.current) setIsLoading(false);
+      if (id === requestId.current) {
+        setIsLoading(false);
+        setLoadingChannel(null);
+      }
     }
   };
   const open = (channel: FlowChannel) => {
-    setShowChannelPicker(false);
-    setSelectedChannel(channel);
     setSuccess(null);
     void loadConfig(channel);
   };
   const close = () => {
-    if (isSubmitting) return;
+    if (
+      isSubmitting &&
+      !config?.actions?.some((action) => action.key === "authorize")
+    )
+      return;
+    setIsSubmitting(false);
+    setIsLoading(false);
+    setLoadingChannel(null);
+    setLoadFailed(false);
     requestId.current++;
     setSelectedChannel(null);
     setConfig(null);
@@ -367,10 +397,48 @@ export const ConnectChannels = ({
     (field) => field.visible && !channelInputTypes.has(field.type),
   );
   const unavailable = !config?.enabled || unsupported || fields.length === 0;
+  const authorizeAction = config?.actions?.find(
+    (action) => action.key === "authorize",
+  );
+  const authorizationPayload = () => {
+    const payload = channelFormPayload(fields, values);
+    setErrors(payload.errors);
+    if (Object.keys(payload.errors).length) return null;
+    // Immutable app identifiers are required on config updates too.
+    for (const field of fields) {
+      if (
+        field.visible &&
+        field.readOnly &&
+        field.type !== "password" &&
+        values[field.key] !== undefined
+      )
+        payload.body[field.key] = values[field.key];
+    }
+    return payload.body;
+  };
+  const finishAuthorization = async () => {
+    if (!selectedChannel) return;
+    const id = requestId.current;
+    const next = await loadChannelForm(selectedChannel.id);
+    if (id !== requestId.current) return;
+    if (next.status !== "CONNECTED")
+      throw new Error("The channel is not connected. Please try again.");
+    setConnectionOverrides((current) => ({
+      ...current,
+      [selectedChannel.id]: true,
+    }));
+    onChannelConnected?.(selectedChannel.id);
+    setSuccess({ channel: selectedChannel, config: next });
+    setSelectedChannel(null);
+    setConfig(null);
+    setValues({});
+    setIsSubmitting(false);
+  };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (
       !selectedChannel ||
+      authorizeAction ||
       !config ||
       isLoading ||
       loadFailed ||
@@ -439,23 +507,19 @@ export const ConnectChannels = ({
     setSuccess(null);
     setCopiedKey(null);
   };
-  const change = (key: string, value: string | boolean) =>
+  const change = (key: string, value: string | boolean) => {
     setValues((current) => ({ ...current, [key]: value }));
+    setErrors((current) => {
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  };
 
   return (
     <ConnectChannelsContainer>
       <Flex direction="column" gap="2rem">
-        <Flex justify="space-between" align="center" gap="1rem">
-          <h2>Connect Channels</h2>
-          <Button
-            classes={[ButtonClass.OUTLINED, ButtonClass.WITH_ICON]}
-            disabled={!localChannels.some((channel) => !channel.isConnected)}
-            onClick={() => setShowChannelPicker(true)}
-          >
-            <Icon icon="ri:add-line" width={24} height={24} />
-            Add channel
-          </Button>
-        </Flex>
+        <h2>Connect Channels</h2>
         <div className="ConnectChannels_channels">
           {localChannels.map((channel) => (
             <div
@@ -484,7 +548,9 @@ export const ConnectChannels = ({
               </Flex>
               <Button
                 classes={[ButtonClass.OUTLINED, ButtonClass.WITH_ICON]}
-                style={{ height: "2.5rem" }}
+                style={{ height: "2.5rem", minWidth: "6rem" }}
+                disabled={isLoading}
+                loading={loadingChannel === channel.id}
                 onClick={() => open(channel)}
               >
                 {channel.isConnected ? "Update" : "Connect"}
@@ -506,59 +572,10 @@ export const ConnectChannels = ({
           </Button>
         </Flex>
       </Flex>
-      {showChannelPicker && (
-        <Modal title="Add channel" onClose={() => setShowChannelPicker(false)}>
-          <Flex direction="column" gap="1rem">
-            {localChannels
-              .filter((channel) => !channel.isConnected)
-              .map((channel) => (
-                <Button
-                  key={channel.id}
-                  classes={[ButtonClass.OUTLINED]}
-                  onClick={() => open(channel)}
-                >
-                  {channel.name}
-                </Button>
-              ))}
-          </Flex>
-        </Modal>
-      )}
       {selectedChannel && (
         <Modal
           title={`${config?.status === "CONNECTED" ? "Update" : "Connect"} ${selectedChannel.name}`}
           onClose={close}
-          Footer={() => (
-            <Flex
-              justify="flex-end"
-              align="center"
-              gap="0.75rem"
-              style={{ marginTop: "2rem" }}
-            >
-              <Button
-                classes={[ButtonClass.OUTLINED]}
-                size={ButtonSize.WIDTH_140}
-                type="button"
-                onClick={close}
-              >
-                Cancel
-              </Button>
-              <Button
-                classes={[ButtonClass.SOLID]}
-                size={ButtonSize.WIDTH_140}
-                type="submit"
-                form="connect-channel-form"
-                disabled={
-                  isSubmitting ||
-                  isLoading ||
-                  loadFailed ||
-                  Boolean(unavailable)
-                }
-                loading={isSubmitting}
-              >
-                {config?.status === "CONNECTED" ? "Update" : "Connect"}
-              </Button>
-            </Flex>
-          )}
         >
           <form id="connect-channel-form" onSubmit={submit} noValidate>
             <Flex direction="column" gap="1.5rem">
@@ -577,13 +594,50 @@ export const ConnectChannels = ({
               ) : (
                 config && (
                   <>
+                    {config.status === "CONNECTED" &&
+                      config.actions?.some(
+                        (action) => action.key === "disconnect",
+                      ) && (
+                        <ChannelDisconnectButton
+                          channel={selectedChannel.id}
+                          action={
+                            config.actions.find(
+                              (action) => action.key === "disconnect",
+                            )!
+                          }
+                          disabled={isSubmitting}
+                          onDisconnected={() => {
+                            setConnectionOverrides((current) => ({
+                              ...current,
+                              [selectedChannel.id]: false,
+                            }));
+                            onChannelDisconnected?.(selectedChannel.id);
+                            void loadConfig(selectedChannel);
+                          }}
+                        />
+                      )}
+                    {config.entries
+                      .filter(
+                        (entry) =>
+                          entry.showBeforeConnect &&
+                          entry.value &&
+                          !entry.sensitive,
+                      )
+                      .map((entry) => (
+                        <FormInput
+                          key={entry.key}
+                          label={entry.displayName}
+                          value={entry.value}
+                          readOnly
+                        />
+                      ))}
                     {config.schema.variantKey &&
                       !!config.schema.variants?.length && (
                         <Flex
                           gap="0.5rem"
                           wrap="wrap"
                           role="group"
-                          aria-label="Instagram API setup"
+                          aria-label={`${selectedChannel.name} API setup`}
                         >
                           {config.schema.variants.map((variant) => (
                             <Button
@@ -704,6 +758,57 @@ export const ConnectChannels = ({
               )}
             </Flex>
           </form>
+
+          <Flex
+            justify="flex-end"
+            align="center"
+            gap="0.75rem"
+            wrap="wrap"
+            style={{ marginTop: "2rem" }}
+          >
+            <Button
+              classes={[ButtonClass.OUTLINED]}
+              size={ButtonSize.WIDTH_140}
+              type="button"
+              onClick={close}
+            >
+              Cancel
+            </Button>
+            {authorizeAction && config ? (
+              <ChannelAuthorizationButton
+                channel={selectedChannel.id}
+                config={config}
+                disabled={isLoading || loadFailed || Boolean(unavailable)}
+                getPayload={authorizationPayload}
+                onBusy={setIsSubmitting}
+                onConnected={finishAuthorization}
+                onSaved={(next) => {
+                  setConfig(next);
+                  setValues(channelFormValues(next));
+                  setConnectionOverrides((current) => ({
+                    ...current,
+                    [selectedChannel.id]: next.status === "CONNECTED",
+                  }));
+                }}
+              />
+            ) : (
+              <Button
+                classes={[ButtonClass.SOLID]}
+                size={ButtonSize.WIDTH_140}
+                type="submit"
+                form="connect-channel-form"
+                disabled={
+                  isSubmitting ||
+                  isLoading ||
+                  loadFailed ||
+                  Boolean(unavailable)
+                }
+                loading={isSubmitting}
+              >
+                {config?.status === "CONNECTED" ? "Update" : "Connect"}
+              </Button>
+            )}
+          </Flex>
         </Modal>
       )}
       {success && (
@@ -725,8 +830,13 @@ export const ConnectChannels = ({
                   successfully!
                 </h3>
                 <p className="ConnectChannels__successSubtitle">
-                  Your {success.channel.name} connection is active. Use the
-                  information below to configure your channel.
+                  {success.config.entries.some(
+                    (entry) =>
+                      entry.key === "runtimeStatus" &&
+                      entry.value === "FOUNDATION_ONLY",
+                  )
+                    ? "Your connection is active. Automatic replies are not enabled yet."
+                    : `Your ${success.channel.name} connection is active. Use the information below to configure your channel.`}
                 </p>
               </div>
             </div>
