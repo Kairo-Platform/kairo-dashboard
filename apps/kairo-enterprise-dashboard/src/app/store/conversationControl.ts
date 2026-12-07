@@ -1,5 +1,5 @@
 import { entity } from "simpler-state";
-import { showErrorNotification } from "@kairo/utils";
+import { showErrorNotification, showSuccessNotification } from "@kairo/utils";
 import { getOrgId, hydrateSession } from "@/lib/auth/client";
 import { hasApiError, unwrapApiData } from "@/lib/utils/apiResponse";
 import { parseApiError } from "@/lib/utils/parseApiError";
@@ -113,5 +113,31 @@ export const sendConversationMessage = async (
     return null;
   } finally {
     void conversationControlStore.set((s) => ({ ...s, busy: false }));
+  }
+};
+
+export const changeUserSuspension = async (userId: string, unsuspend: boolean, reason: string): Promise<boolean> => {
+  if (conversationControlStore.get().busy) return false;
+  latestRead++;
+  void conversationControlStore.set((state) => ({ ...state, busy: true }));
+  try {
+    const orgId = await organization();
+    const response = unsuspend
+      ? await flow.unsuspendUser(orgId, userId, reason)
+      : await flow.suspendUser(orgId, userId, reason);
+    if (hasApiError(response)) throw response;
+    latestRead++;
+    if (orgId !== getOrgId()) return false;
+    void conversationControlStore.set((state) => ({
+      ...state, orgId, userId, control: unwrapApiData<ConversationControl>(response),
+    }));
+    showSuccessNotification({ message: unsuspend ? "User unsuspended." : "User suspended." });
+    return true;
+  } catch (error) {
+    showErrorNotification({ message: parseApiError(error, "Unable to update user suspension.") });
+    await fetchConversationControl(userId, true);
+    return false;
+  } finally {
+    void conversationControlStore.set((state) => ({ ...state, busy: false }));
   }
 };
