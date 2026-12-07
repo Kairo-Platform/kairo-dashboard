@@ -318,6 +318,9 @@ export type BackendBankingBackendResponse = BackendBankingBackendState & {
 };
 
 export interface ConversationControl {
+  suspended?: boolean;
+  suspensionReason?: string | null;
+  canManageSuspension?: boolean;
   mode: "AGENT" | "HUMAN";
   takeoverId?: string | null;
   expiresAt?: string | null;

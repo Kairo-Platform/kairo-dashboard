@@ -1,5 +1,6 @@
 "use client";
 
+import { UserSuspensionModal } from "./UserSuspensionModal";
 import { Icon } from "@iconify/react";
 import {
   ActionMenu,
@@ -559,6 +560,7 @@ const ConversationDetailsView = ({
 }: ConversationDetailsProps) => {
   const router = useRouter();
   const [draft, setDraft] = useState("");
+  const [showSuspension, setShowSuspension] = useState(false);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -713,7 +715,7 @@ const ConversationDetailsView = ({
             ? "TikTok user"
             : "Instagram user",
     channel: conversation.user.channel,
-    statusLabel: human ? "Admin replying" : "Agent replying",
+    statusLabel: control?.suspended ? "Suspended" : human ? "Admin replying" : "Agent replying",
   };
   const firstMessage = [...conversation.messages].sort(
     (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt),
@@ -742,6 +744,9 @@ const ConversationDetailsView = ({
 
   return (
     <ConversationDetailsContainer>
+      {showSuspension && control && (
+        <UserSuspensionModal userId={userId} suspended={Boolean(control.suspended)} onClose={() => setShowSuspension(false)} />
+      )}
       <section className="MessageSection">
         <div className="UserInfoHeader">
           <Flex align="center" gap="1rem" className="UserInfoIdentity">
@@ -881,7 +886,7 @@ const ConversationDetailsView = ({
                 maxLength={4085}
                 disabled={!canReply}
                 placeholder={
-                  human
+                  control?.suspended ? "Unsuspend this user to send messages" : human
                     ? control?.ownedByMe
                       ? control.messagingWindowOpen
                         ? "Type a message here...."
@@ -930,6 +935,7 @@ const ConversationDetailsView = ({
                   if (
                     busy ||
                     !control ||
+                    control.suspended ||
                     control.takeoverSupported === false ||
                     (human && !control.ownedByMe)
                   )
@@ -941,6 +947,11 @@ const ConversationDetailsView = ({
                 },
               },
               { title: "Close conversation" },
+              ...(control?.canManageSuspension ? [{
+                title: control.suspended ? "Unsuspend user" : "Suspend user",
+                classes: control.suspended ? "" : "delete-action",
+                onClick: () => { if (!busy) setShowSuspension(true); },
+              }] : []),
             ]}
             positions={["bottom"]}
             padding={4}
