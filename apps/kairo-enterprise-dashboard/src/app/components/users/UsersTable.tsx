@@ -40,7 +40,7 @@ export type UsersTableProps = {
 const USER_STATUS_TAG: Record<string, (typeof TagType)[keyof typeof TagType]> =
   {
     active: TagType.GREEN,
-    inactive: TagType.RED,
+    inactive: TagType.BLUE,
     pending: TagType.PURPLE_COOL,
     suspended: TagType.RED,
   };
