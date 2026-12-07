@@ -80,7 +80,7 @@ export interface DashboardUsersPage {
     username?: string | null;
     linkedWhatsAppNumber?: string | null;
     accountId?: string | null;
-    status: "ACTIVE" | "INACTIVE" | "UNKNOWN";
+    status: "ACTIVE" | "INACTIVE" | "SUSPENDED" | "UNKNOWN";
     onboardingStatus: string;
     createdAt: string;
   }[];
