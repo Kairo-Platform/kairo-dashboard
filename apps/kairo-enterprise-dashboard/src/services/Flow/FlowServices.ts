@@ -34,6 +34,14 @@ const FLOW_BASE = (orgId: string) => `v1/orgs/${orgId}`;
 const conversationPath = (orgId: string, userId: string) =>
   `${FLOW_BASE(orgId)}/flow/conversations/${encodeURIComponent(userId)}`;
 export const flow = {
+  suspendUser: (orgId: string, userId: string, reason: string) =>
+    xApiBff.request<ConversationControl>(`${conversationPath(orgId, userId)}/suspend`, {
+      method: "POST", body: { reason },
+    }),
+  unsuspendUser: (orgId: string, userId: string, reason: string) =>
+    xApiBff.request<ConversationControl>(`${conversationPath(orgId, userId)}/unsuspend`, {
+      method: "POST", body: { reason },
+    }),
   getConversationControl: (orgId: string, userId: string) =>
     xApiBff.request<ConversationControl>(
       `${conversationPath(orgId, userId)}/control`,
