@@ -62,16 +62,17 @@ export const UserSuspensionModal = ({ userId, suspended, onClose }: Props) => {
           setReason(event.target.value);
           setError("");
         }}
+        style={{ marginBottom: "2rem" }}
         message={
           error
             ? { type: "error", content: error }
             : !suspended
-            ? {
-                type: "info",
-                content:
-                  "The user will receive this reason once when they next message Kairo. Further messages will stop until they are unsuspended.",
-              }
-            : undefined
+              ? {
+                  type: "info",
+                  content:
+                    "The user will receive this reason once when they next message Kairo. Further messages will stop until they are unsuspended.",
+                }
+              : undefined
         }
       />
     </ConfirmationModal>
