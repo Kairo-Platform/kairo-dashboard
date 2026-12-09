@@ -262,9 +262,11 @@ export default function CreateBroadcastModal({ onClose, onSuccess }: Props) {
                       ? "WhatsApp"
                       : value === "INSTAGRAM"
                         ? "Instagram"
-                        : value === "TIKTOK"
-                          ? "TikTok"
-                          : value,
+                        : value === "FACEBOOK"
+                          ? "Facebook Messenger"
+                          : value === "TIKTOK"
+                            ? "TikTok"
+                            : value,
                   value,
                 }))}
                 onChange={(option: string | { value: string } | null) => {
@@ -472,7 +474,7 @@ export default function CreateBroadcastModal({ onClose, onSuccess }: Props) {
                       <CheckboxInput
                         options={rows.map((user) => ({
                           value: user.id,
-                          label: `${user.displayName || "Unnamed user"} (${["INSTAGRAM", "TIKTOK"].includes(user.channel) ? (user.username ? `@${user.username}` : user.channel === "TIKTOK" ? "TikTok" : "Instagram") : user.channelUserId})`,
+                          label: `${user.displayName || "Unnamed user"} (${["INSTAGRAM", "TIKTOK", "FACEBOOK"].includes(user.channel) ? (user.username ? `@${user.username}` : user.channel === "FACEBOOK" ? "Messenger" : user.channel === "TIKTOK" ? "TikTok" : "Instagram") : user.channelUserId})`,
                         }))}
                         value={selected.filter((id) => visibleIds.includes(id))}
                         onChange={(values) =>

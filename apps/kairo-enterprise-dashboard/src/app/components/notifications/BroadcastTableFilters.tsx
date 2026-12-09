@@ -238,6 +238,7 @@ const BroadcastFiltersForm: FC<{ recipients: boolean }> = ({ recipients }) => {
                   options={[
                     { label: "WhatsApp", value: "WHATSAPP" },
                     { label: "Instagram", value: "INSTAGRAM" },
+                    { label: "Facebook Messenger", value: "FACEBOOK" },
                     { label: "TikTok", value: "TIKTOK" },
                   ]}
                   onChange={(option: string | { value: string } | null) =>

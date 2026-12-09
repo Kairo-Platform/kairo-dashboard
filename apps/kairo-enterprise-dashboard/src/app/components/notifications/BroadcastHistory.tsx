@@ -74,6 +74,7 @@ const reasonLabel = (reason: string | null) => {
     CHANNEL_UNAVAILABLE: "Channel unavailable",
     TIKTOK_REPLY_UNAVAILABLE:
       "Waiting for TikTok reply allowance or a new customer message",
+    FACEBOOK_WINDOW_CLOSED: "Waiting for a Messenger message from the customer",
     INSTAGRAM_WINDOW_CLOSED:
       "Waiting for an Instagram message from the customer",
     CHANNEL_MESSAGING_UNAVAILABLE:
@@ -187,12 +188,14 @@ export function BroadcastRecipientsTable({
             {
               title: "Contact",
               render: (row: BroadcastRecipient) =>
-                ["INSTAGRAM", "TIKTOK"].includes(row.channel ?? "")
+                ["INSTAGRAM", "TIKTOK", "FACEBOOK"].includes(row.channel ?? "")
                   ? row.username
                     ? `@${row.username}`
-                    : row.channel === "TIKTOK"
-                      ? "TikTok user"
-                      : "Instagram user"
+                    : row.channel === "FACEBOOK"
+                      ? "Messenger user"
+                      : row.channel === "TIKTOK"
+                        ? "TikTok user"
+                        : "Instagram user"
                   : row.channelUserId,
             },
             {
