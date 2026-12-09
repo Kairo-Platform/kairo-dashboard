@@ -473,6 +473,12 @@ export const FALLBACK_CHANNELS: FlowChannel[] = [
     brandColor: CHANNEL_BRAND_COLORS.instagram,
   },
   {
+    id: "facebook",
+    name: "Facebook Messenger",
+    icon: "logos:messenger",
+    isConnected: false,
+  },
+  {
     id: "tiktok",
     name: "TikTok",
     icon: ICONS.TIKTOK,
