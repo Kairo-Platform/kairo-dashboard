@@ -2,7 +2,7 @@
 
 import { FraudSwitchInput } from "./FraudSwitchInput";
 
-import { useState } from "react";
+import { type ChangeEvent, useState } from "react";
 import styled from "styled-components";
 import { Icon } from "@iconify/react";
 import { z } from "zod";
@@ -299,8 +299,8 @@ export function FraudNotificationSettingsForm({
                 value: channel,
                 label: channel === "WHATSAPP" ? "WhatsApp" : "Email",
               }))}
-              onChange={(channel: string) =>
-                setEditing({ ...editing, channel, target: "" })
+              onChange={(event: ChangeEvent<HTMLSelectElement>) =>
+                setEditing({ ...editing, channel: event.target.value, target: "" })
               }
             />
             <FormInput

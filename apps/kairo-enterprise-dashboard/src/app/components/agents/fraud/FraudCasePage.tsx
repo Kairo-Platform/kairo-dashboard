@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { type ChangeEvent, useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useEntity } from "simpler-state";
 import Link from "next/link";
@@ -195,7 +195,9 @@ function CaseContent({
                       value: v,
                       label: fraudLabel(v),
                     }))}
-                    onChange={(v: string) => setStatus(v)}
+                    onChange={(event: ChangeEvent<HTMLSelectElement>) =>
+                      setStatus(event.target.value)
+                    }
                   />
                   <FormInput
                     aria-label="Assigned reviewer ID (optional)"

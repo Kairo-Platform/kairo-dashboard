@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Icon } from "@iconify/react";
 import styled from "styled-components";
@@ -156,7 +156,9 @@ export function FraudTableFilters({
       }
       value={values[key] ?? ""}
       options={[{ value: "", label: "All" }, ...options]}
-      onChange={(value: string) => set(key, value)}
+      onChange={(event: ChangeEvent<HTMLSelectElement>) =>
+        set(key, event.target.value)
+      }
     />
   );
   return (

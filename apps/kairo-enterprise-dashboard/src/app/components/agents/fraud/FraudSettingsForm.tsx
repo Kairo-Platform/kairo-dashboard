@@ -3,6 +3,7 @@
 import { FraudSwitchInput } from "./FraudSwitchInput";
 
 import {
+  type ChangeEvent,
   forwardRef,
   useEffect,
   useImperativeHandle,
@@ -287,8 +288,8 @@ export const FraudSettingsForm = forwardRef<
                     value: mode,
                     label: fraudLabel(mode),
                   }))}
-                  onChange={(mode: string) =>
-                    setValue((current) => ({ ...current, mode }))
+                  onChange={(event: ChangeEvent<HTMLSelectElement>) =>
+                    setValue((current) => ({ ...current, mode: event.target.value }))
                   }
                 />
                 <p className="fraud-muted">
@@ -317,8 +318,8 @@ export const FraudSettingsForm = forwardRef<
                       value: action,
                       label: fraudLabel(action),
                     }))}
-                    onChange={(action: string) =>
-                      updateRule(rule.id, { action })
+                    onChange={(event: ChangeEvent<HTMLSelectElement>) =>
+                      updateRule(rule.id, { action: event.target.value })
                     }
                   />
                   {definition.fields.map((field) => (
