@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { FraudTransactionDetailsDrawer } from "./FraudTransactionDetailsDrawer";
+import { FraudAuditDetailsDrawer } from "./FraudAuditDetailsDrawer";
 import { Icon } from "@iconify/react";
 import { DATE_FORMAT, DATE_TIME_FORMAT, formatDate } from "@kairo/lib/utils";
 import { EmptyState, Table, Tag, TagType } from "@kairo/ui";
@@ -75,7 +78,8 @@ export function FraudCasesTable({
         },
         {
           title: "Updated",
-          render: (r: FraudCase) => String(formatDate(r.updatedAt, DATE_FORMAT) ?? ""),
+          render: (r: FraudCase) =>
+            String(formatDate(r.updatedAt, DATE_FORMAT) ?? ""),
         },
       ]}
     />
@@ -145,6 +149,7 @@ export function FraudTransactionsTable({
   paginated?: boolean;
   data: FraudPage<FraudFact>;
 }) {
+  const [selected, setSelected] = useState<FraudFact | null>(null);
   if (!data.items.length)
     return (
       <EmptyState
@@ -160,40 +165,53 @@ export function FraudTransactionsTable({
       />
     );
   return (
-    <Table
-      showPagination={paginated}
-      rows={data.items}
-      totalCount={data.totalCount}
-      pageNumber={data.page}
-      limitNumber={data.limit}
-      headers={[
-        { title: "Reference", render: (r: FraudFact) => r.reference },
-        { title: "Direction", render: (r: FraudFact) => fraudLabel(r.kind) },
-        {
-          title: "Account",
-          render: (r: FraudFact) => (
-            <Link href={`/agents/flow/conversations/${r.accountId}`}>
-              {r.accountId}
-            </Link>
-          ),
-        },
-        {
-          title: "Amount",
-          render: (r: FraudFact) => fraudAmount(r.amountKobo),
-        },
-        {
-          title: "Counterparty",
-          render: (r: FraudFact) =>
-            [r.counterpartyBankName, r.counterpartyAccount]
-              .filter(Boolean)
-              .join(" · ") || "Identifier unavailable",
-        },
-        {
-          title: "Time",
-          render: (r: FraudFact) => String(formatDate(r.occurredAt, DATE_FORMAT) ?? ""),
-        },
-      ]}
-    />
+    <>
+      <Table
+        showPagination={paginated}
+        onRowClick={({ row }: { row: FraudFact }) => setSelected(row)}
+        rows={data.items}
+        totalCount={data.totalCount}
+        pageNumber={data.page}
+        limitNumber={data.limit}
+        headers={[
+          { title: "Reference", render: (r: FraudFact) => r.reference },
+          { title: "Direction", render: (r: FraudFact) => fraudLabel(r.kind) },
+          {
+            title: "Account",
+            render: (r: FraudFact) => (
+              <Link
+                onClick={(event) => event.stopPropagation()}
+                href={`/agents/flow/conversations/${r.accountId}`}
+              >
+                {r.accountId}
+              </Link>
+            ),
+          },
+          {
+            title: "Amount",
+            render: (r: FraudFact) => fraudAmount(r.amountKobo),
+          },
+          {
+            title: "Counterparty",
+            render: (r: FraudFact) =>
+              [r.counterpartyBankName, r.counterpartyAccount]
+                .filter(Boolean)
+                .join(" · ") || "Identifier unavailable",
+          },
+          {
+            title: "Date",
+            render: (r: FraudFact) =>
+              String(formatDate(r.occurredAt, DATE_TIME_FORMAT) ?? ""),
+          },
+        ]}
+      />
+      {selected && (
+        <FraudTransactionDetailsDrawer
+          transaction={selected}
+          onClose={() => setSelected(null)}
+        />
+      )}
+    </>
   );
 }
 
@@ -204,6 +222,7 @@ export function FraudAuditTable({
   data: FraudPage<AuditRecord>;
   paginated?: boolean;
 }) {
+  const [selected, setSelected] = useState<AuditRecord | null>(null);
   if (!data.items.length)
     return (
       <EmptyState
@@ -213,34 +232,40 @@ export function FraudAuditTable({
       />
     );
   return (
-    <Table
-      showPagination={paginated}
-      rows={data.items}
-      totalCount={data.totalCount}
-      pageNumber={data.page}
-      limitNumber={data.limit}
-      headers={[
-        { title: "Action", render: (r: AuditRecord) => fraudLabel(r.action) },
-        {
-          title: "Actor",
-          render: (r: AuditRecord) => r.actorId || "Automatic policy",
-        },
-        { title: "Target", render: (r: AuditRecord) => r.targetId },
-        {
-          title: "Details",
-          render: (r: AuditRecord) => (
-            <details>
-              <summary>View details</summary>
-              <p className="fraud-preview">{r.details}</p>
-            </details>
-          ),
-        },
-        {
-          title: "Time",
-          render: (r: AuditRecord) => String(formatDate(r.createdAt, DATE_FORMAT) ?? ""),
-        },
-      ]}
-    />
+    <>
+      <Table
+        showPagination={paginated}
+        rows={data.items}
+        totalCount={data.totalCount}
+        pageNumber={data.page}
+        limitNumber={data.limit}
+        onRowClick={({ row }: { row: AuditRecord }) => setSelected(row)}
+        headers={[
+          { title: "Action", render: (r: AuditRecord) => fraudLabel(r.action) },
+          {
+            title: "Actor",
+            render: (r: AuditRecord) =>
+              r.actorName ||
+              (r.actorId ? "Unknown administrator" : "Automatic policy"),
+          },
+          {
+            title: "Target",
+            render: (r: AuditRecord) => r.targetName || "Unavailable",
+          },
+          {
+            title: "Date",
+            render: (r: AuditRecord) =>
+              String(formatDate(r.createdAt, DATE_TIME_FORMAT) ?? ""),
+          },
+        ]}
+      />
+      {selected && (
+        <FraudAuditDetailsDrawer
+          record={selected}
+          onClose={() => setSelected(null)}
+        />
+      )}
+    </>
   );
 }
 
@@ -278,7 +303,10 @@ export function FraudNotificationsTable({
           render: (row: FraudNotificationRecord) =>
             row.channel === "WHATSAPP" ? "WhatsApp" : "Email",
         },
-        { title: "Reference", render: (row: FraudNotificationRecord) => row.reference },
+        {
+          title: "Reference",
+          render: (row: FraudNotificationRecord) => row.reference,
+        },
         {
           title: "Status",
           render: (row: FraudNotificationRecord) => (
@@ -298,7 +326,10 @@ export function FraudNotificationsTable({
             </div>
           ),
         },
-        { title: "Attempts", render: (row: FraudNotificationRecord) => row.attempts },
+        {
+          title: "Attempts",
+          render: (row: FraudNotificationRecord) => row.attempts,
+        },
         {
           title: "Created",
           render: (row: FraudNotificationRecord) =>

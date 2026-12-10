@@ -56,9 +56,11 @@ export const fraudNotificationSettingsSchema = z
     contacts: z.array(contactSchema).max(20),
   })
   .refine(
-    (value) => value.notifyAdmins || value.contacts.some((contact) => contact.enabled),
+    (value) =>
+      value.notifyAdmins || value.contacts.some((contact) => contact.enabled),
     {
-      message: "Enable organization admin emails or at least one notification contact.",
+      message:
+        "Enable organization admin emails or at least one notification contact.",
       path: ["notifyAdmins"],
     },
   );
@@ -97,9 +99,13 @@ export function FraudNotificationSettingsForm({
   );
   const set = (patch: Partial<FraudNotificationSettings>) => {
     const next = { ...value, ...patch };
-    if (!next.notifyAdmins && !next.contacts.some((contact) => contact.enabled)) {
+    if (
+      !next.notifyAdmins &&
+      !next.contacts.some((contact) => contact.enabled)
+    ) {
       showErrorNotification({
-        message: "Enable organization admin emails or at least one notification contact.",
+        message:
+          "Enable organization admin emails or at least one notification contact.",
       });
       return false;
     }
@@ -300,12 +306,20 @@ export function FraudNotificationSettingsForm({
                 label: channel === "WHATSAPP" ? "WhatsApp" : "Email",
               }))}
               onChange={(event: ChangeEvent<HTMLSelectElement>) =>
-                setEditing({ ...editing, channel: event.target.value, target: "" })
+                setEditing({
+                  ...editing,
+                  channel: event.target.value,
+                  target: "",
+                })
               }
             />
             <FormInput
               type={editing.channel === "EMAIL" ? "email" : "tel"}
-              aria-label={editing.channel === "EMAIL" ? "Email address" : "WhatsApp number"}
+              aria-label={
+                editing.channel === "EMAIL"
+                  ? "Email address"
+                  : "WhatsApp number"
+              }
               label={
                 editing.channel === "EMAIL"
                   ? "Email address"
@@ -338,7 +352,9 @@ export function FraudNotificationSettingsForm({
             if (disabled) return;
             if (
               set({
-                contacts: value.contacts.filter((item) => item.id !== removing.id),
+                contacts: value.contacts.filter(
+                  (item) => item.id !== removing.id,
+                ),
               })
             ) {
               setRemoving(null);

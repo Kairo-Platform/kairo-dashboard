@@ -5,11 +5,7 @@ import { FraudSwitchInput } from "./FraudSwitchInput";
 import { type ChangeEvent, useState, useRef } from "react";
 import { z } from "zod";
 import { Button, ButtonClass, Modal } from "@kairo/ui";
-import {
-  FormInput,
-  FormTextarea,
-  SelectInput,
-} from "@kairo/ui/inputs";
+import { FormInput, FormTextarea, SelectInput } from "@kairo/ui/inputs";
 import { showErrorNotification, showSuccessNotification } from "@kairo/utils";
 import { getOrgId } from "@/lib/auth/client";
 import { parseApiError } from "@/lib/utils/parseApiError";

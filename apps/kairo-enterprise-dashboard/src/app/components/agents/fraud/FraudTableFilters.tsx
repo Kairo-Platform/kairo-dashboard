@@ -240,7 +240,8 @@ export function FraudTableFilters({
                   section === "notifications"
                     ? (catalog?.notificationChannels ?? []).map((value) => ({
                         value,
-                        label: value === "WHATSAPP" ? "WhatsApp" : fraudLabel(value),
+                        label:
+                          value === "WHATSAPP" ? "WhatsApp" : fraudLabel(value),
                       }))
                     : [
                         { value: "WHATSAPP", label: "WhatsApp" },
@@ -252,8 +253,9 @@ export function FraudTableFilters({
                   "status",
                   "Status",
                   (section === "notifications"
-                    ? catalog?.notificationStatuses ?? []
-                    : catalog?.caseStatuses ?? []).map((value) => ({
+                    ? (catalog?.notificationStatuses ?? [])
+                    : (catalog?.caseStatuses ?? [])
+                  ).map((value) => ({
                     value,
                     label: fraudLabel(value),
                   })),
@@ -261,8 +263,14 @@ export function FraudTableFilters({
                 {section === "cases" && (
                   <>
                     {select("rule", "Rule", [
-                      { value: "BLACKLIST_INBOUND", label: "Inbound blacklist" },
-                      { value: "BLACKLIST_OUTBOUND", label: "Outbound blacklist" },
+                      {
+                        value: "BLACKLIST_INBOUND",
+                        label: "Inbound blacklist",
+                      },
+                      {
+                        value: "BLACKLIST_OUTBOUND",
+                        label: "Outbound blacklist",
+                      },
                       ...(catalog?.rules ?? []).map((rule) => ({
                         value: rule.id,
                         label: rule.label,

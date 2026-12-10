@@ -289,14 +289,18 @@ export const FraudSettingsForm = forwardRef<
                     label: fraudLabel(mode),
                   }))}
                   onChange={(event: ChangeEvent<HTMLSelectElement>) =>
-                    setValue((current) => ({ ...current, mode: event.target.value }))
+                    setValue((current) => ({
+                      ...current,
+                      mode: event.target.value,
+                    }))
                   }
                 />
                 <p className="fraud-muted">
                   Enforcement applies the configured rule actions. Holds stop
                   Kairo transfers and bill payments until review, including
                   payments awaiting authorization. Suspension restricts Kairo
-                  access. Monitoring creates cases without automatic restrictions.
+                  access. Monitoring creates cases without automatic
+                  restrictions.
                 </p>
               </>
             ) : (
