@@ -95,7 +95,7 @@ export default function UsersPage() {
               (user.username ? `@${user.username}` : user.channelUserId),
             channel: user.channel,
             contact:
-              user.channel === "INSTAGRAM"
+              ["INSTAGRAM", "TIKTOK"].includes(user.channel)
                 ? user.username
                   ? `@${user.username}`
                   : "N/A"

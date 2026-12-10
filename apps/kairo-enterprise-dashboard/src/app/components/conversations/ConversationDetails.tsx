@@ -711,7 +711,9 @@ const ConversationDetailsView = ({
         ? conversation.user.channelUserId
         : conversation.user.username
           ? `@${conversation.user.username}`
-          : "Instagram user",
+          : conversation.user.channel === "TIKTOK"
+            ? "TikTok user"
+            : "Instagram user",
     channel: conversation.user.channel,
     statusLabel: control?.suspended ? "Suspended" : human ? "Admin replying" : "Agent replying",
   };

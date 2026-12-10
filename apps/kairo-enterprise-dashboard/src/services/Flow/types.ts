@@ -97,6 +97,7 @@ export type BackendChannelConfigEntry = {
   value: string;
   sensitive: boolean;
   showOnSuccess?: boolean;
+  showBeforeConnect?: boolean;
 };
 
 export type FlowMessageVariables = {
@@ -142,7 +143,26 @@ export type ConditionRowState = {
   };
 };
 
+export type ChannelConfigAction = {
+  key: string;
+  label: string;
+  method: string;
+  path: string;
+};
+
+export type ChannelAuthorization = {
+  attemptId: string;
+  authorizationUrl: string;
+  expiresAt: string;
+};
+
+export type ChannelAuthorizationStatus = {
+  status: "PENDING" | "PROCESSING" | "CONNECTED" | "FAILED" | "CANCELLED" | "EXPIRED";
+  expiresAt: string;
+};
+
 export type BackendChannelConfig = {
+  actions?: ChannelConfigAction[];
   channel: string;
   entries: BackendChannelConfigEntry[];
   status: string;
