@@ -16,13 +16,16 @@ import {
   type FraudSchema,
   type FraudSection,
   type FraudSettings,
+  type FraudNotificationRecord,
 } from "@/services/Fraud";
 interface FraudState {
+  notifications: FraudPage<FraudNotificationRecord> | null;
   orgId: string | null;
   queryKey: string;
   fetching: boolean;
   error: string | null;
   schema: FraudSchema | null;
+  schemaLoadedAt: number;
   overview: FraudOverview | null;
   settings: FraudSettings | null;
   cases: FraudPage<FraudCase> | null;
@@ -32,11 +35,13 @@ interface FraudState {
   details: FraudCaseDetails | null;
 }
 const initialState: FraudState = {
+  notifications: null,
   orgId: null,
   queryKey: "",
   fetching: false,
   error: null,
   schema: null,
+  schemaLoadedAt: 0,
   overview: null,
   settings: null,
   cases: null,
@@ -77,13 +82,29 @@ export async function fetchFraud(
   const queryKey = JSON.stringify({ section, query, id });
   void fraudStore.set((s) => ({
     ...initialState,
+    orgId: getOrgId(),
     schema: s.orgId === getOrgId() ? s.schema : null,
+    schemaLoadedAt: s.orgId === getOrgId() ? s.schemaLoadedAt : 0,
     fetching: true,
     queryKey,
   }));
   try {
     const orgId = await fraudOrganization();
-    const schema = unwrapApiData<FraudSchema>(await fraud.schema(orgId));
+    const current = fraudStore.get();
+    const cached =
+      current.orgId === orgId &&
+      current.schema &&
+      Date.now() - current.schemaLoadedAt < 60_000;
+    const schema = cached
+      ? current.schema!
+      : unwrapApiData<FraudSchema>(await fraud.schema(orgId));
+    if (request !== sequence || orgId !== getOrgId()) return;
+    void fraudStore.set((s) => ({
+      ...s,
+      orgId,
+      schema,
+      schemaLoadedAt: cached ? s.schemaLoadedAt : Date.now(),
+    }));
     const patch: Partial<FraudState> = { orgId, schema };
     if (id)
       patch.details = unwrapApiData<FraudCaseDetails>(
@@ -109,7 +130,13 @@ export async function fetchFraud(
       patch.transactions = unwrapApiData<FraudPage<FraudFact>>(
         await fraud.transactions(orgId, query),
       );
-    else
+    else if (section === "notifications") {
+      if (!schema.canManage)
+        throw new Error("Only organization admins can view notification history.");
+      patch.notifications = unwrapApiData<FraudPage<FraudNotificationRecord>>(
+        await fraud.notifications(orgId, query),
+      );
+    } else
       patch.audit = unwrapApiData<FraudPage<AuditRecord>>(
         await fraud.audit(orgId, query),
       );

@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Table, Tag, TagType } from "@kairo/ui";
+import { Icon } from "@iconify/react";
+import { DATE_FORMAT, DATE_TIME_FORMAT, formatDate } from "@kairo/lib/utils";
+import { EmptyState, Table, Tag, TagType } from "@kairo/ui";
 import {
   fraudAmount,
   fraudLabel,
@@ -10,6 +12,7 @@ import {
   type FraudCase,
   type FraudFact,
   type FraudPage,
+  type FraudNotificationRecord,
 } from "@/services/Fraud";
 
 export function FraudCasesTable({
@@ -19,6 +22,16 @@ export function FraudCasesTable({
   data: FraudPage<FraudCase>;
   onView: (id: string) => void;
 }) {
+  if (!data.items.length)
+    return (
+      <EmptyState
+        title="No cases found"
+        message="Fraud alerts and investigations will appear here. Try adjusting your search or filters."
+        icon={
+          <Icon icon="solar:shield-warning-outline" width={48} height={48} />
+        }
+      />
+    );
   return (
     <Table
       rows={data.items}
@@ -37,7 +50,24 @@ export function FraudCasesTable({
             </Tag>
           ),
         },
-        { title: "Status", render: (r: FraudCase) => fraudLabel(r.status) },
+        {
+          title: "Status",
+          render: (r: FraudCase) => (
+            <Tag
+              type={
+                r.status === "OPEN"
+                  ? TagType.YELLOW
+                  : r.status === "CONFIRMED_FRAUD"
+                    ? TagType.RED
+                    : r.status === "RESOLVED_NO_FRAUD"
+                      ? TagType.GREEN
+                      : TagType.BLUE
+              }
+            >
+              {fraudLabel(r.status)}
+            </Tag>
+          ),
+        },
         { title: "Action", render: (r: FraudCase) => fraudLabel(r.action) },
         {
           title: "Related accounts",
@@ -45,7 +75,7 @@ export function FraudCasesTable({
         },
         {
           title: "Updated",
-          render: (r: FraudCase) => new Date(r.updatedAt).toLocaleString(),
+          render: (r: FraudCase) => String(formatDate(r.updatedAt, DATE_FORMAT) ?? ""),
         },
       ]}
     />
@@ -59,6 +89,14 @@ export function FraudBlacklistTable({
   data: FraudPage<BlacklistRecord>;
   onView: (r: BlacklistRecord) => void;
 }) {
+  if (!data.items.length)
+    return (
+      <EmptyState
+        title="No blacklisted accounts found"
+        message="Add an account to your blacklist or adjust your search and filters."
+        icon={<Icon icon="solar:shield-cross-outline" width={48} height={48} />}
+      />
+    );
   return (
     <Table
       rows={data.items}
@@ -107,6 +145,20 @@ export function FraudTransactionsTable({
   paginated?: boolean;
   data: FraudPage<FraudFact>;
 }) {
+  if (!data.items.length)
+    return (
+      <EmptyState
+        title="No transactions found"
+        message="Transactions recorded for fraud monitoring will appear here."
+        icon={
+          <Icon
+            icon="solar:transfer-horizontal-outline"
+            width={48}
+            height={48}
+          />
+        }
+      />
+    );
   return (
     <Table
       showPagination={paginated}
@@ -138,7 +190,7 @@ export function FraudTransactionsTable({
         },
         {
           title: "Time",
-          render: (r: FraudFact) => new Date(r.occurredAt).toLocaleString(),
+          render: (r: FraudFact) => String(formatDate(r.occurredAt, DATE_FORMAT) ?? ""),
         },
       ]}
     />
@@ -152,6 +204,14 @@ export function FraudAuditTable({
   data: FraudPage<AuditRecord>;
   paginated?: boolean;
 }) {
+  if (!data.items.length)
+    return (
+      <EmptyState
+        title="No activity yet"
+        message="Changes and investigation decisions will appear here."
+        icon={<Icon icon="solar:history-outline" width={48} height={48} />}
+      />
+    );
   return (
     <Table
       showPagination={paginated}
@@ -177,7 +237,72 @@ export function FraudAuditTable({
         },
         {
           title: "Time",
-          render: (r: AuditRecord) => new Date(r.createdAt).toLocaleString(),
+          render: (r: AuditRecord) => String(formatDate(r.createdAt, DATE_FORMAT) ?? ""),
+        },
+      ]}
+    />
+  );
+}
+
+export function FraudNotificationsTable({
+  data,
+}: {
+  data: FraudPage<FraudNotificationRecord>;
+}) {
+  if (!data.items.length)
+    return (
+      <EmptyState
+        title="No notifications found"
+        message="Fraud alert deliveries and their status will appear here. Try adjusting your filters."
+        icon={<Icon icon="solar:bell-outline" width={48} height={48} />}
+      />
+    );
+  return (
+    <Table
+      rows={data.items}
+      totalCount={data.totalCount}
+      pageNumber={data.page}
+      limitNumber={data.limit}
+      headers={[
+        {
+          title: "Recipient",
+          render: (row: FraudNotificationRecord) => (
+            <div>
+              <strong>{row.recipient}</strong>
+              <div>{row.target}</div>
+            </div>
+          ),
+        },
+        {
+          title: "Channel",
+          render: (row: FraudNotificationRecord) =>
+            row.channel === "WHATSAPP" ? "WhatsApp" : "Email",
+        },
+        { title: "Reference", render: (row: FraudNotificationRecord) => row.reference },
+        {
+          title: "Status",
+          render: (row: FraudNotificationRecord) => (
+            <div>
+              <Tag
+                type={
+                  row.status === "DELIVERED" || row.status === "ACCEPTED"
+                    ? TagType.GREEN
+                    : row.status === "FAILED" || row.status === "UNKNOWN"
+                      ? TagType.RED
+                      : TagType.YELLOW
+                }
+              >
+                {fraudLabel(row.status)}
+              </Tag>
+              {row.lastError && <div>{row.lastError}</div>}
+            </div>
+          ),
+        },
+        { title: "Attempts", render: (row: FraudNotificationRecord) => row.attempts },
+        {
+          title: "Created",
+          render: (row: FraudNotificationRecord) =>
+            String(formatDate(row.createdAt, DATE_TIME_FORMAT) ?? ""),
         },
       ]}
     />

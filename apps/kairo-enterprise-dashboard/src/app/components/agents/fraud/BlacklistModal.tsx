@@ -1,13 +1,14 @@
 "use client";
 
+import { FraudSwitchInput } from "./FraudSwitchInput";
+
 import { useState, useRef } from "react";
 import { z } from "zod";
-import { Button, ButtonClass, Flex, Modal } from "@kairo/ui";
+import { Button, ButtonClass, Modal } from "@kairo/ui";
 import {
   FormInput,
   FormTextarea,
   SelectInput,
-  SwitchInput,
 } from "@kairo/ui/inputs";
 import { showErrorNotification, showSuccessNotification } from "@kairo/utils";
 import { getOrgId } from "@/lib/auth/client";
@@ -21,7 +22,7 @@ import {
   type BlacklistRecord,
   type FraudSchema,
 } from "@/services/Fraud";
-import { FraudContainer } from "./styles";
+import { FraudContainer, FraudModalFooter } from "./styles";
 
 const schema = z.object({
   bankCode: z
@@ -100,145 +101,170 @@ export function BlacklistModal({
 
   return (
     <Modal
-      title={record ? "Edit blacklisted account" : "Blacklist an account"}
-      onClose={() => {
-        if (!saving) onClose();
-      }}
-    >
-      <FraudContainer>
-        <div className="fraud-fields">
-          <FormInput
-            aria-label="Bank name"
-            label="Bank name"
-            required
-            value={value.bankName}
-            onChange={(e) => set("bankName", e.target.value)}
-          />
-          <FormInput
-            aria-label="Bank code"
-            label="Bank code"
-            placeholder="Bank code from Orange"
-            required
-            value={value.bankCode}
-            onChange={(e) => set("bankCode", e.target.value)}
-          />
-          <FormInput
-            aria-label="Account number"
-            label="Account number"
-            required
-            inputMode="numeric"
-            maxLength={10}
-            value={value.accountNumber}
-            onChange={(e) => set("accountNumber", e.target.value)}
-          />
-          <FormInput
-            aria-label="Account name"
-            label="Account name"
-            value={value.accountName}
-            onChange={(e) => set("accountName", e.target.value)}
-          />
-          <SelectInput
-            label="Direction"
-            value={value.direction}
-            options={catalog.directions.map((v) => ({
-              value: v,
-              label: fraudLabel(v),
-            }))}
-            onChange={(v: string) => set("direction", v)}
-          />
-          <SelectInput
-            label="Action"
-            value={value.action}
-            options={catalog.blacklistActions.map((v) => ({
-              value: v,
-              label: fraudLabel(v),
-            }))}
-            onChange={(v: string) => set("action", v)}
-          />
-          <FormInput
-            aria-label="Activation (optional, local time)"
-            label="Activation (optional, local time)"
-            type="datetime-local"
-            value={value.startsAt ? localTime(value.startsAt) : ""}
-            onChange={(e) =>
-              set(
-                "startsAt",
-                e.target.value ? new Date(e.target.value).toISOString() : null,
-              )
-            }
-          />
-          <FormInput
-            aria-label="Expiry (optional, local time)"
-            label="Expiry (optional, local time)"
-            type="datetime-local"
-            value={value.expiresAt ? localTime(value.expiresAt) : ""}
-            onChange={(e) =>
-              set(
-                "expiresAt",
-                e.target.value ? new Date(e.target.value).toISOString() : null,
-              )
-            }
-          />
-        </div>
-        <FormTextarea
-          aria-label="Internal reason"
-          label="Internal reason"
-          required
-          maxLength={900}
-          value={value.reason}
-          onChange={(e) => set("reason", e.target.value)}
-        />
-        <FormTextarea
-          aria-label="Evidence and investigation references"
-          label="Evidence and investigation references"
-          maxLength={10000}
-          value={value.evidence}
-          onChange={(e) => set("evidence", e.target.value)}
-        />
-        {value.action === "SUSPEND" && (
-          <FormTextarea
-            aria-label="Customer-facing reason"
-            label="Customer-facing reason"
-            maxLength={900}
-            value={value.customerReason}
-            onChange={(e) => set("customerReason", e.target.value)}
-          />
-        )}
-        <SwitchInput
-          label="Active"
-          value={value.active}
-          onChange={(v) => set("active", v)}
-        />
-        <p className="fraud-muted">
-          Blacklist actions apply independently of risk scores. For Both, Block
-          and Hold prevent outgoing transfers and flag incoming deposits.
-          Suspend restricts Kairo access; it does not freeze an Orange wallet.
-        </p>
-        {record && (
-          <Button
-            classes={[ButtonClass.OUTLINED]}
-            disabled={saving}
-            onClick={onViewTransactions}
-          >
-            View related transactions
-          </Button>
-        )}
-        <Flex gap="1rem" justify="flex-end">
+      title={
+        record
+          ? catalog.canManage
+            ? "Edit blacklisted account"
+            : "Blacklisted account"
+          : "Blacklist an account"
+      }
+      subtitle="Blacklist actions apply independently of behavioural rules. Suspend restricts Kairo access; it does not freeze an Orange wallet."
+      Footer={() => (
+        <FraudModalFooter>
+          {record && (
+            <Button
+              classes={[ButtonClass.OUTLINED]}
+              containerStyle={{ marginRight: "auto" }}
+              disabled={saving}
+              onClick={onViewTransactions}
+            >
+              View related transactions
+            </Button>
+          )}
           <Button
             classes={[ButtonClass.OUTLINED]}
             disabled={saving}
             onClick={onClose}
           >
-            Cancel
+            {catalog.canManage ? "Cancel" : "Close"}
           </Button>
-          <Button
-            loading={saving}
-            disabled={saving}
-            onClick={() => void save()}
-          >
-            Save entry
-          </Button>
-        </Flex>
+          {catalog.canManage && (
+            <Button
+              classes={[ButtonClass.SOLID]}
+              loading={saving}
+              disabled={saving}
+              onClick={() => void save()}
+            >
+              Save entry
+            </Button>
+          )}
+        </FraudModalFooter>
+      )}
+      onClose={() => {
+        if (!saving) onClose();
+      }}
+    >
+      <FraudContainer style={{ marginTop: 0 }}>
+        <fieldset
+          className="fraud-stack"
+          disabled={saving || !catalog.canManage}
+        >
+          <div className="fraud-fields">
+            <FormInput
+              aria-label="Bank name"
+              label="Bank name"
+              placeholder="e.g. Access Bank"
+              required
+              value={value.bankName}
+              onChange={(e) => set("bankName", e.target.value)}
+            />
+            <FormInput
+              aria-label="Bank code"
+              label="Bank code"
+              placeholder="Bank code from Orange"
+              required
+              value={value.bankCode}
+              onChange={(e) => set("bankCode", e.target.value)}
+            />
+            <FormInput
+              aria-label="Account number"
+              label="Account number"
+              placeholder="Enter the full 10-digit account number"
+              required
+              inputMode="numeric"
+              maxLength={10}
+              value={value.accountNumber}
+              onChange={(e) => set("accountNumber", e.target.value)}
+            />
+            <FormInput
+              aria-label="Account name"
+              label="Account name"
+              placeholder="Enter the account holder’s name"
+              value={value.accountName}
+              onChange={(e) => set("accountName", e.target.value)}
+            />
+            <SelectInput
+              label="Direction"
+              placeholder="Select a transaction direction"
+              value={value.direction}
+              options={catalog.directions.map((v) => ({
+                value: v,
+                label: fraudLabel(v),
+              }))}
+              onChange={(v: string) => set("direction", v)}
+            />
+            <SelectInput
+              label="Action"
+              placeholder="Select a blacklist action"
+              value={value.action}
+              options={catalog.blacklistActions.map((v) => ({
+                value: v,
+                label: fraudLabel(v),
+              }))}
+              onChange={(v: string) => set("action", v)}
+            />
+            <FormInput
+              aria-label="Activation (optional, local time)"
+              label="Activation (optional, local time)"
+              type="datetime-local"
+              value={value.startsAt ? localTime(value.startsAt) : ""}
+              onChange={(e) =>
+                set(
+                  "startsAt",
+                  e.target.value
+                    ? new Date(e.target.value).toISOString()
+                    : null,
+                )
+              }
+            />
+            <FormInput
+              aria-label="Expiry (optional, local time)"
+              label="Expiry (optional, local time)"
+              type="datetime-local"
+              value={value.expiresAt ? localTime(value.expiresAt) : ""}
+              onChange={(e) =>
+                set(
+                  "expiresAt",
+                  e.target.value
+                    ? new Date(e.target.value).toISOString()
+                    : null,
+                )
+              }
+            />
+          </div>
+          <FormTextarea
+            aria-label="Internal reason"
+            label="Internal reason"
+            placeholder="Explain why this account is being blacklisted"
+            required
+            maxLength={900}
+            value={value.reason}
+            onChange={(e) => set("reason", e.target.value)}
+          />
+          <FormTextarea
+            aria-label="Evidence and investigation references"
+            label="Evidence and investigation references"
+            placeholder="Add transaction references or supporting evidence"
+            maxLength={10000}
+            value={value.evidence}
+            onChange={(e) => set("evidence", e.target.value)}
+          />
+          {value.action === "SUSPEND" && (
+            <FormTextarea
+              aria-label="Customer-facing reason"
+              label="Customer-facing reason"
+              placeholder="Enter the reason the customer should receive"
+              maxLength={900}
+              value={value.customerReason}
+              onChange={(e) => set("customerReason", e.target.value)}
+            />
+          )}
+          <FraudSwitchInput
+            label="Active"
+            value={value.active}
+            onChange={(v) => set("active", v)}
+          />
+        </fieldset>
       </FraudContainer>
     </Modal>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Button, ButtonClass, Modal, Table } from "@kairo/ui";
+import { Button, ButtonClass, Modal, Pagination, Table } from "@kairo/ui";
 import { FileInput } from "@kairo/ui/inputs";
 import { showErrorNotification, showSuccessNotification } from "@kairo/utils";
 import { unwrapApiData } from "@/lib/utils/apiResponse";
@@ -9,7 +9,7 @@ import { getOrgId } from "@/lib/auth/client";
 import { parseApiError } from "@/lib/utils/parseApiError";
 import { fraudMutationOrganization } from "@/app/store/fraud";
 import { fraud, type BulkResult, type BlacklistInput } from "@/services/Fraud";
-import { FraudContainer } from "./styles";
+import { FraudContainer, FraudModalFooter } from "./styles";
 
 export function BlacklistImport({
   onClose,
@@ -72,17 +72,33 @@ export function BlacklistImport({
   return (
     <Modal
       title="Import blacklisted accounts"
+      subtitle="Upload a CSV with bankCode, bankName, accountNumber, direction, action and reason. Optional columns: accountName, customerReason, evidence, startsAt and expiresAt. Preserve leading zeros. Maximum 500 rows and 1 MB."
+      Footer={() => (
+        <FraudModalFooter>
+          <Button
+            classes={[ButtonClass.OUTLINED]}
+            disabled={busy}
+            onClick={onClose}
+          >
+            Cancel
+          </Button>
+          <Button
+            classes={[ButtonClass.SOLID]}
+            disabled={!csv || busy}
+            loading={busy}
+            onClick={() => void run(!preview)}
+          >
+            {preview
+              ? `Import ${preview.preview.length} accounts`
+              : "Validate and preview"}
+          </Button>
+        </FraudModalFooter>
+      )}
       onClose={() => {
         if (!busy) onClose();
       }}
     >
-      <FraudContainer>
-        <p>
-          Upload a CSV with bankCode, bankName, accountNumber, direction, action
-          and reason columns. Optional: accountName, customerReason, evidence,
-          startsAt and expiresAt. Preserve leading zeros. Maximum 500 rows and 1
-          MB.
-        </p>
+      <FraudContainer style={{ marginTop: 0 }}>
         <fieldset disabled={busy}>
           <FileInput
             label="Accounts CSV"
@@ -108,14 +124,6 @@ export function BlacklistImport({
             }}
           />
         </fieldset>
-        <Button
-          classes={[ButtonClass.OUTLINED]}
-          disabled={!csv || busy}
-          loading={busy}
-          onClick={() => void run(true)}
-        >
-          Validate and preview
-        </Button>
         {preview && (
           <>
             <p>
@@ -141,33 +149,15 @@ export function BlacklistImport({
               ]}
             />
             {preview.preview.length > 20 && (
-              <div>
-                <Button
-                  disabled={previewPage === 1 || busy}
-                  onClick={() => setPreviewPage((v) => v - 1)}
-                >
-                  Previous
-                </Button>
-                <span>
-                  {" "}
-                  Page {previewPage} of{" "}
-                  {Math.ceil(preview.preview.length / 20)}{" "}
-                </span>
-                <Button
-                  disabled={previewPage * 20 >= preview.preview.length || busy}
-                  onClick={() => setPreviewPage((v) => v + 1)}
-                >
-                  Next
-                </Button>
-              </div>
+              <Pagination
+                page={previewPage}
+                limit={20}
+                total={preview.preview.length}
+                setPage={setPreviewPage}
+                showLimitChanger={false}
+                isLoading={busy}
+              />
             )}
-            <Button
-              disabled={!preview.valid || busy}
-              loading={busy}
-              onClick={() => void run(false)}
-            >
-              Import {preview.preview.length} accounts
-            </Button>
           </>
         )}
       </FraudContainer>

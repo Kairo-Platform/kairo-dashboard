@@ -5,6 +5,8 @@ import { Modal, ModalSize } from "./Modal";
 
 export interface ConfirmationModalProps {
   title?: React.ReactNode;
+  subtitle?: React.ReactNode;
+  actionsAlign?: React.CSSProperties["justifyContent"];
   children?: React.ReactNode;
   style?: React.CSSProperties;
   cancelButtonClasses?: Array<(typeof ButtonClass)[keyof typeof ButtonClass]>;
@@ -23,6 +25,8 @@ export interface ConfirmationModalProps {
 
 export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   title = "Confirm Action",
+  subtitle,
+  actionsAlign = "center",
   children,
   style,
   cancelButtonClasses = [ButtonClass.SOLID_GREY],
@@ -39,6 +43,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   modalSize = ModalSize.SMALL,
 }) => {
   const [stateConfirming, setStateConfirming] = React.useState(false);
+  const formId = React.useId();
   const Heading = () => (
     <Flex justify="center" style={{ marginLeft: "2rem" }}>
       <h4>
@@ -70,71 +75,56 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   };
 
   const loading = confirming || stateConfirming;
-  const getContent = () => {
-    if (asForm) {
-      return (
-        <form onSubmit={confirm}>
-          <Flex direction="column" gap="1.5rem">
-            {children}
-            <Flex wrap="wrap" justify="center">
-              <div>
-                <Button
-                  classes={cancelButtonClasses}
-                  size={ButtonSize.WIDTH_140}
-                  onClick={cancelAndClose}
-                >
-                  {cancelButtonText}
-                </Button>
-              </div>
-              <div>
-                <Button
-                  classes={confirmButtonClasses}
-                  // size={ButtonSize.WIDTH_140}
-                  loading={loading}
-                  onClick={confirm}
-                  style={{ minWidth: ButtonSize.WIDTH_140 }}
-                >
-                  {confirmButtonText}
-                </Button>
-              </div>
-            </Flex>
-          </Flex>
-        </form>
-      );
-    }
-
-    return (
-      <Flex direction="column" gap="1.5rem">
-        {children}
-        <Flex wrap="wrap" justify="center">
-          <div>
-            <Button
-              classes={cancelButtonClasses}
-              size={ButtonSize.WIDTH_140}
-              onClick={cancelAndClose}
-            >
-              {cancelButtonText}
-            </Button>
-          </div>
-          <div>
-            <Button
-              classes={confirmButtonClasses}
-              // size={ButtonSize.WIDTH_140}
-              loading={loading}
-              onClick={confirm}
-              style={{ minWidth: ButtonSize.WIDTH_140 }}
-            >
-              {confirmButtonText}
-            </Button>
-          </div>
-        </Flex>
-      </Flex>
-    );
-  };
+  const Footer = () => (
+    <Flex
+      wrap="wrap"
+      justify={actionsAlign}
+      align="center"
+      style={{ width: "100%", paddingTop: "1.5rem" }}
+    >
+      <Button
+        classes={cancelButtonClasses}
+        size={ButtonSize.WIDTH_140}
+        style={{ height: "3rem" }}
+        onClick={cancelAndClose}
+      >
+        {cancelButtonText}
+      </Button>
+      <Button
+        classes={confirmButtonClasses}
+        type={asForm ? "submit" : "button"}
+        form={asForm ? formId : undefined}
+        loading={loading}
+        disabled={loading}
+        onClick={asForm ? undefined : confirm}
+        style={{ minWidth: ButtonSize.WIDTH_140, height: "3rem" }}
+      >
+        {confirmButtonText}
+      </Button>
+    </Flex>
+  );
 
   return (
-    <Modal Heading={Heading} size={modalSize} style={style} onClose={close}>
-      {getContent()}
+    <Modal
+      Heading={Heading}
+      title={subtitle ? title : undefined}
+      subtitle={subtitle}
+      size={modalSize}
+      style={style}
+      onClose={close}
+      Footer={Footer}
+    >
+      {asForm ? (
+        <form id={formId} onSubmit={confirm}>
+          <Flex direction="column" gap="1.5rem">
+            {children}
+          </Flex>
+        </form>
+      ) : (
+        <Flex direction="column" gap="1.5rem">
+          {children}
+        </Flex>
+      )}
     </Modal>
   );
 };

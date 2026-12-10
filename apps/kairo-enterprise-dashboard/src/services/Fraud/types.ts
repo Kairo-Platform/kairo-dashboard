@@ -11,8 +11,13 @@ export interface FraudRule {
 export interface FraudSettings {
   version: number;
   mode: string;
+  suspensionEnabled: boolean;
+  blacklistEnabled: boolean;
+  blacklistTitle: string;
+  blacklistMessage: string;
   suspensionTitle: string;
   suspensionMessage: string;
+  notifications: FraudNotificationSettings;
   rules: FraudRule[];
 }
 export interface BlacklistInput {
@@ -113,6 +118,9 @@ export interface FraudSchema {
   directions: string[];
   caseStatuses: string[];
   variables: string[];
+  notificationChannels: string[];
+  notificationTriggers: string[];
+  notificationStatuses: string[];
   canManage: boolean;
 }
 export interface FraudQuery {
@@ -130,4 +138,28 @@ export interface FraudQuery {
   accountNumber?: string;
 }
 export type FraudSection =
-  "overview" | "cases" | "blacklist" | "transactions" | "settings" | "audit";
+  "overview" | "cases" | "blacklist" | "transactions" | "settings" | "audit" | "notifications";
+
+export interface FraudNotificationContact {
+  id: string;
+  name: string;
+  channel: string;
+  target: string;
+  enabled: boolean;
+}
+export interface FraudNotificationSettings {
+  notifyAdmins: boolean;
+  triggers: string[];
+  contacts: FraudNotificationContact[];
+}
+export interface FraudNotificationRecord {
+  id: string;
+  channel: string;
+  recipient: string;
+  target: string;
+  reference: string;
+  status: string;
+  attempts: number;
+  lastError: string | null;
+  createdAt: string;
+}

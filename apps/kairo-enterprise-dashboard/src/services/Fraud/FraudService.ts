@@ -13,6 +13,7 @@ import type {
   FraudQuery,
   FraudSchema,
   FraudSettings,
+  FraudNotificationRecord,
 } from "./types";
 const path = (org: string, suffix: string) =>
   `v1/orgs/${encodeURIComponent(org)}/agents/fraud/${suffix}`;
@@ -22,6 +23,21 @@ export const fraud = {
     xApiBff.request<FraudOverview>(path(org, "overview")),
   settings: (org: string) =>
     xApiBff.request<FraudSettings>(path(org, "settings")),
+  notifications: (org: string, query: FraudQuery = {}) =>
+    xApiBff.request<FraudPage<FraudNotificationRecord>>(
+      path(org, "notifications"),
+      {
+        query: fraudQuery({
+          page: query.page ?? 1,
+          limit: query.limit ?? 10,
+          startDate: query.startDate,
+          endDate: query.endDate,
+          status: query.status,
+          search: query.search,
+          channel: query.channel,
+        }),
+      },
+    ),
   saveSettings: (org: string, body: FraudSettings) =>
     xApiBff.request<FraudSettings>(path(org, "settings"), {
       method: "PUT",

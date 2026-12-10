@@ -4,12 +4,18 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useEntity } from "simpler-state";
 import Link from "next/link";
+import { Icon } from "@iconify/react";
+import styled from "styled-components";
 import {
   Button,
   ButtonClass,
   ConfirmationModal,
   Flex,
   Loading,
+  EmptyState,
+  Tabs,
+  Tag,
+  TagType,
 } from "@kairo/ui";
 import { FormInput, FormTextarea, SelectInput } from "@kairo/ui/inputs";
 import { showErrorNotification, showSuccessNotification } from "@kairo/utils";
@@ -54,7 +60,9 @@ export function FraudCasePage() {
           state.orgId !== getOrgId() ||
           state.details?.case.id !== id ||
           !state.schema ? (
-          <Loading>Loading investigation...</Loading>
+          <Flex justify="center" align="center" style={{ minHeight: "14rem" }}>
+            <Loading>Loading investigation...</Loading>
+          </Flex>
         ) : (
           <CaseContent
             key={`${id}:${state.details.case.version}:${state.details.suspended}`}
@@ -86,6 +94,7 @@ function CaseContent({
   );
   const [saving, setSaving] = useState(false);
   const [restrict, setRestrict] = useState(false);
+  const [tab, setTab] = useState("evidence");
 
   const save = async (restriction: boolean) => {
     if (!reason.trim() || reason.length > (restriction ? 900 : 2000)) {
@@ -124,94 +133,13 @@ function CaseContent({
 
   return (
     <>
-      <div className="fraud-card">
-        <h3>{fraudLabel(data.case.ruleId)}</h3>
-        <p>{data.case.reason}</p>
-        <p>
-          Status: {fraudLabel(data.case.status)} · Action:{" "}
-          {fraudLabel(data.case.action)} · Policy version:{" "}
-          {data.case.policyVersion}
-        </p>
-        <p>Kairo access: {data.suspended ? "Suspended" : "Not suspended"}</p>
-        <Link href={`/agents/flow/conversations/${data.case.accountId}`}>
-          Open customer conversation
-        </Link>
-      </div>
-      <h3>Related accounts</h3>
-      <Flex gap="1rem" direction="column">
-        {data.case.relatedAccounts.map((id) => (
-          <Link key={id} href={`/agents/flow/conversations/${id}`}>
-            {id}
-          </Link>
-        ))}
-      </Flex>
-      <h3>Onboarding context</h3>
-      <p className="fraud-muted">
-        Supporting context only. Display names, greetings and referral absence
-        do not establish fraud.
-      </p>
-      <dl>
-        {Object.entries(data.onboarding).map(([key, value]) => (
-          <div key={key}>
-            <dt>{key}</dt>
-            <dd>{value || "Not available"}</dd>
-          </div>
-        ))}
-      </dl>
-      <h3>Transaction evidence</h3>
-      <div className="fraud-table">
-        <FraudTransactionsTable
-          paginated={false}
-          data={{
-            items: data.transactions,
-            totalCount: data.transactions.length,
-            page: 1,
-            limit: 200,
-          }}
-        />
-      </div>
-      {catalog.canManage && (
-        <div className="fraud-stack">
-          <h3>Review decision</h3>
-          <div className="fraud-fields">
-            <SelectInput
-              label="Case status"
-              value={status}
-              options={catalog.caseStatuses.map((v) => ({
-                value: v,
-                label: fraudLabel(v),
-              }))}
-              onChange={(v: string) => setStatus(v)}
-            />
-            <FormInput
-              aria-label="Assigned reviewer ID (optional)"
-              label="Assigned reviewer ID (optional)"
-              value={assignee}
-              onChange={(e) => setAssignee(e.target.value)}
-            />
-          </div>
-          <FormTextarea
-            aria-label="Internal reason / investigation note"
-            label="Internal reason / investigation note"
-            required
-            rows={4}
-            maxLength={2000}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-          <p className="fraud-muted">
-            Resolving a case releases its review hold, but does not remove a
-            blacklist entry or unsuspend the account. A new transfer still
-            requires customer authorization.
-          </p>
-          <Flex gap="1rem">
-            <Button
-              loading={saving}
-              disabled={saving}
-              onClick={() => void save(false)}
-            >
-              Save review
-            </Button>
+      <Flex justify="space-between" align="center" wrap="wrap">
+        <div>
+          <h2>{fraudLabel(data.case.ruleId)}</h2>
+          <p className="fraud-muted">Case {data.case.id}</p>
+        </div>
+        {catalog.canManage && (
+          <div>
             <Button
               classes={[
                 data.suspended ? ButtonClass.OUTLINED : ButtonClass.SOLID_RED,
@@ -221,22 +149,208 @@ function CaseContent({
             >
               {data.suspended ? "Unsuspend user" : "Suspend user"}
             </Button>
-          </Flex>
-        </div>
-      )}
-      <h3>Case history</h3>
-      <FraudAuditTable
-        paginated={false}
-        data={{
-          items: data.audit,
-          page: 1,
-          limit: 200,
-          totalCount: data.audit.length,
-        }}
-      />
+          </div>
+        )}
+      </Flex>
+      <CaseLayout>
+        <main>
+          <Tabs
+            tabsWrapperClassName="fraud-navigation-tabs"
+            activeTabIndex={["evidence", "review", "history"].indexOf(tab)}
+            onActiveTabChange={(index) =>
+              setTab(["evidence", "review", "history"][index]!)
+            }
+            tabs={[
+              { title: "Transaction evidence" },
+              { title: "Review decision" },
+              { title: "Case history" },
+            ]}
+          />
+          <div className="case-panel">
+            {tab === "evidence" && (
+              <>
+                <p>{data.case.reason}</p>
+                <div className="fraud-table">
+                  <FraudTransactionsTable
+                    paginated={false}
+                    data={{
+                      items: data.transactions,
+                      totalCount: data.transactions.length,
+                      page: 1,
+                      limit: 200,
+                    }}
+                  />
+                </div>
+              </>
+            )}
+            {tab === "review" && catalog.canManage && (
+              <div className="fraud-stack">
+                <h3>Review decision</h3>
+                <div className="fraud-fields">
+                  <SelectInput
+                    label="Case status"
+                    placeholder="Select the investigation status"
+                    value={status}
+                    options={catalog.caseStatuses.map((v) => ({
+                      value: v,
+                      label: fraudLabel(v),
+                    }))}
+                    onChange={(v: string) => setStatus(v)}
+                  />
+                  <FormInput
+                    aria-label="Assigned reviewer ID (optional)"
+                    label="Assigned reviewer ID (optional)"
+                    placeholder="Enter the reviewer’s user ID"
+                    value={assignee}
+                    onChange={(e) => setAssignee(e.target.value)}
+                  />
+                </div>
+                <FormTextarea
+                  aria-label="Internal reason / investigation note"
+                  label="Internal reason / investigation note"
+                  placeholder="Summarize your findings and the reason for this decision"
+                  required
+                  rows={4}
+                  maxLength={2000}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+                <p className="fraud-muted">
+                  Resolving a case releases its review hold, but does not remove
+                  a blacklist entry or unsuspend the account. A new transfer
+                  still requires customer authorization.
+                </p>
+                <Flex
+                  className="fraud-modal-actions"
+                  gap="1rem"
+                  justify="flex-end"
+                >
+                  <Button
+                    classes={[ButtonClass.SOLID]}
+                    loading={saving}
+                    disabled={saving}
+                    onClick={() => void save(false)}
+                  >
+                    Save review
+                  </Button>
+                </Flex>
+              </div>
+            )}
+            {tab === "review" && !catalog.canManage && (
+              <EmptyState
+                title="Review access required"
+                message="Only administrators can update investigations."
+                icon={<Icon icon="solar:shield-keyhole-outline" width={48} />}
+              />
+            )}
+            {tab === "history" && (
+              <FraudAuditTable
+                paginated={false}
+                data={{
+                  items: data.audit,
+                  page: 1,
+                  limit: 200,
+                  totalCount: data.audit.length,
+                }}
+              />
+            )}
+          </div>
+        </main>
+        <aside className="case-sidebar">
+          <section>
+            <h3>Case details</h3>
+            <dl>
+              <div>
+                <dt>Status</dt>
+                <dd>
+                  <Tag
+                    type={
+                      data.case.status === "OPEN"
+                        ? TagType.YELLOW
+                        : TagType.BLUE
+                    }
+                  >
+                    {fraudLabel(data.case.status)}
+                  </Tag>
+                </dd>
+              </div>
+              <div>
+                <dt>Severity</dt>
+                <dd>
+                  <Tag
+                    type={
+                      data.case.severity === "HIGH"
+                        ? TagType.RED
+                        : TagType.YELLOW
+                    }
+                  >
+                    {fraudLabel(data.case.severity)}
+                  </Tag>
+                </dd>
+              </div>
+              <div>
+                <dt>Action</dt>
+                <dd>{fraudLabel(data.case.action)}</dd>
+              </div>
+              <div>
+                <dt>Kairo access</dt>
+                <dd>
+                  <Tag type={data.suspended ? TagType.RED : TagType.GREEN}>
+                    {data.suspended ? "Suspended" : "Active"}
+                  </Tag>
+                </dd>
+              </div>
+              <div>
+                <dt>Policy version</dt>
+                <dd>{data.case.policyVersion}</dd>
+              </div>
+            </dl>
+            <Link href={`/agents/flow/conversations/${data.case.accountId}`}>
+              Open customer conversation
+            </Link>
+          </section>
+          <section>
+            <h3>Onboarding context</h3>
+            <p className="fraud-muted">
+              Supporting context only; these details do not establish fraud.
+            </p>
+            <dl>
+              {Object.entries(data.onboarding).map(([key, value]) => (
+                <div key={key}>
+                  <dt>{fraudLabel(key.replace(/([a-z])([A-Z])/g, "$1 $2"))}</dt>
+                  <dd>{value || "Not available"}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <section>
+            <h3>Related accounts</h3>
+            {data.case.relatedAccounts.length ? (
+              <Flex direction="column" gap="0.75rem">
+                {data.case.relatedAccounts.map((id) => (
+                  <Link key={id} href={`/agents/flow/conversations/${id}`}>
+                    {id}
+                  </Link>
+                ))}
+              </Flex>
+            ) : (
+              <EmptyState
+                title="No related accounts"
+                message="Linked accounts will appear here."
+              />
+            )}
+          </section>
+        </aside>
+      </CaseLayout>
       {restrict && (
         <ConfirmationModal
           title={data.suspended ? "Unsuspend user" : "Suspend user"}
+          subtitle={
+            data.suspended
+              ? "Restore access to Kairo and record the reason for this decision."
+              : "Restrict access to Kairo. The customer receives the suspension notice when they next message."
+          }
+          actionsAlign="flex-end"
           cancelButtonText="Cancel"
           confirmButtonText={data.suspended ? "Unsuspend" : "Suspend"}
           confirmButtonClasses={[
@@ -249,10 +363,11 @@ function CaseContent({
           }}
           onConfirm={() => void save(true)}
         >
-          <div className="fraud-stack">
+          <FraudContainer style={{ marginTop: 0 }}>
             <FormTextarea
               aria-label="Internal reason"
               label="Internal reason"
+              placeholder="Explain the reason for suspending or restoring access"
               required
               maxLength={900}
               value={reason}
@@ -262,14 +377,78 @@ function CaseContent({
               <FormTextarea
                 aria-label="Customer-facing reason"
                 label="Customer-facing reason"
+                placeholder="Enter the reason the customer should receive"
                 maxLength={900}
                 value={customerReason}
                 onChange={(e) => setCustomerReason(e.target.value)}
               />
             )}
-          </div>
+          </FraudContainer>
         </ConfirmationModal>
       )}
     </>
   );
 }
+
+const CaseLayout = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(18rem, 1fr);
+  border: 1px solid ${({ theme }) => theme.colors.gray_02};
+  border-radius: 1rem;
+  background: ${({ theme }) => theme.colors.ui_07};
+  overflow: hidden;
+  main {
+    min-width: 0;
+  }
+  .case-panel {
+    padding: 1.5rem;
+    display: grid;
+    gap: 1.5rem;
+  }
+  .case-sidebar {
+    min-width: 0;
+    border-left: 1px solid ${({ theme }) => theme.colors.gray_02};
+  }
+  .case-sidebar section {
+    padding: 1.5rem;
+    border-bottom: 1px solid ${({ theme }) => theme.colors.gray_02};
+    display: grid;
+    gap: 1rem;
+  }
+  h3 {
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  dl {
+    display: grid;
+    gap: 1rem;
+    margin: 0;
+  }
+  dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  dt,
+  .fraud-muted {
+    color: ${({ theme }) => theme.colors.text_02};
+    font-size: 0.8125rem;
+  }
+  dd {
+    margin: 0;
+    text-align: right;
+    font-size: 0.875rem;
+  }
+  a {
+    color: ${({ theme }) => theme.colors.orangeDark};
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+  }
+  @media (max-width: ${({ theme }) => theme.breakpoint.lg}) {
+    grid-template-columns: 1fr;
+    .case-sidebar {
+      border-left: none;
+      border-top: 1px solid ${({ theme }) => theme.colors.gray_02};
+    }
+  }
+`;
