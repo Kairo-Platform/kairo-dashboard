@@ -2,7 +2,7 @@
 
 import { FraudSwitchInput } from "./FraudSwitchInput";
 
-import { useState, useRef } from "react";
+import { type ChangeEvent, useState, useRef } from "react";
 import { z } from "zod";
 import { Button, ButtonClass, Modal } from "@kairo/ui";
 import {
@@ -191,7 +191,9 @@ export function BlacklistModal({
                 value: v,
                 label: fraudLabel(v),
               }))}
-              onChange={(v: string) => set("direction", v)}
+              onChange={(event: ChangeEvent<HTMLSelectElement>) =>
+                set("direction", event.target.value)
+              }
             />
             <SelectInput
               label="Action"
@@ -201,7 +203,9 @@ export function BlacklistModal({
                 value: v,
                 label: fraudLabel(v),
               }))}
-              onChange={(v: string) => set("action", v)}
+              onChange={(event: ChangeEvent<HTMLSelectElement>) =>
+                set("action", event.target.value)
+              }
             />
             <FormInput
               aria-label="Activation (optional, local time)"
