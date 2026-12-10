@@ -80,6 +80,8 @@ export interface FraudFact {
   providerTimestamp: boolean;
 }
 export interface AuditRecord {
+  actorName: string;
+  targetName: string;
   id: string;
   actorId: string | null;
   action: string;
