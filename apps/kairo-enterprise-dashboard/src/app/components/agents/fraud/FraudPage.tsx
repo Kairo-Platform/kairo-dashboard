@@ -63,7 +63,9 @@ export function FraudPage() {
 
   const reload = () => void fetchFraud(section, query);
   const visibleSections = sections.filter(
-    (tab) => tab !== "settings" && (tab !== "notifications" || state.schema?.canManage),
+    (tab) =>
+      tab !== "settings" &&
+      (tab !== "notifications" || state.schema?.canManage),
   );
 
   return (

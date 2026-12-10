@@ -78,7 +78,8 @@ export function FraudCasesTable({
         },
         {
           title: "Updated",
-          render: (r: FraudCase) => String(formatDate(r.updatedAt, DATE_FORMAT) ?? ""),
+          render: (r: FraudCase) =>
+            String(formatDate(r.updatedAt, DATE_FORMAT) ?? ""),
         },
       ]}
     />
@@ -178,7 +179,10 @@ export function FraudTransactionsTable({
           {
             title: "Account",
             render: (r: FraudFact) => (
-              <Link onClick={(event) => event.stopPropagation()} href={`/agents/flow/conversations/${r.accountId}`}>
+              <Link
+                onClick={(event) => event.stopPropagation()}
+                href={`/agents/flow/conversations/${r.accountId}`}
+              >
                 {r.accountId}
               </Link>
             ),
@@ -196,11 +200,17 @@ export function FraudTransactionsTable({
           },
           {
             title: "Date",
-            render: (r: FraudFact) => String(formatDate(r.occurredAt, DATE_TIME_FORMAT) ?? ""),
+            render: (r: FraudFact) =>
+              String(formatDate(r.occurredAt, DATE_TIME_FORMAT) ?? ""),
           },
         ]}
       />
-      {selected && <FraudTransactionDetailsDrawer transaction={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <FraudTransactionDetailsDrawer
+          transaction={selected}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </>
   );
 }
@@ -232,15 +242,29 @@ export function FraudAuditTable({
         onRowClick={({ row }: { row: AuditRecord }) => setSelected(row)}
         headers={[
           { title: "Action", render: (r: AuditRecord) => fraudLabel(r.action) },
-          { title: "Actor", render: (r: AuditRecord) => r.actorName || (r.actorId ? "Unknown administrator" : "Automatic policy") },
-          { title: "Target", render: (r: AuditRecord) => r.targetName || "Unavailable" },
+          {
+            title: "Actor",
+            render: (r: AuditRecord) =>
+              r.actorName ||
+              (r.actorId ? "Unknown administrator" : "Automatic policy"),
+          },
+          {
+            title: "Target",
+            render: (r: AuditRecord) => r.targetName || "Unavailable",
+          },
           {
             title: "Date",
-            render: (r: AuditRecord) => String(formatDate(r.createdAt, DATE_TIME_FORMAT) ?? ""),
+            render: (r: AuditRecord) =>
+              String(formatDate(r.createdAt, DATE_TIME_FORMAT) ?? ""),
           },
         ]}
       />
-      {selected && <FraudAuditDetailsDrawer record={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <FraudAuditDetailsDrawer
+          record={selected}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </>
   );
 }
@@ -279,7 +303,10 @@ export function FraudNotificationsTable({
           render: (row: FraudNotificationRecord) =>
             row.channel === "WHATSAPP" ? "WhatsApp" : "Email",
         },
-        { title: "Reference", render: (row: FraudNotificationRecord) => row.reference },
+        {
+          title: "Reference",
+          render: (row: FraudNotificationRecord) => row.reference,
+        },
         {
           title: "Status",
           render: (row: FraudNotificationRecord) => (
@@ -299,7 +326,10 @@ export function FraudNotificationsTable({
             </div>
           ),
         },
-        { title: "Attempts", render: (row: FraudNotificationRecord) => row.attempts },
+        {
+          title: "Attempts",
+          render: (row: FraudNotificationRecord) => row.attempts,
+        },
         {
           title: "Created",
           render: (row: FraudNotificationRecord) =>
