@@ -63,6 +63,7 @@ export interface FraudCase {
   version: number;
 }
 export interface FraudFact {
+  accountName?: string | null;
   reference: string;
   eventId: string;
   kind: string;
@@ -140,7 +141,13 @@ export interface FraudQuery {
   accountNumber?: string;
 }
 export type FraudSection =
-  "overview" | "cases" | "blacklist" | "transactions" | "settings" | "audit" | "notifications";
+  | "overview"
+  | "cases"
+  | "blacklist"
+  | "transactions"
+  | "settings"
+  | "audit"
+  | "notifications";
 
 export interface FraudNotificationContact {
   id: string;

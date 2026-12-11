@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useEntity } from "simpler-state";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button, ButtonClass, Flex, Loading, Tabs } from "@kairo/ui";
@@ -12,6 +12,7 @@ import { fetchFraud, fraudStore } from "@/app/store/fraud";
 import { getOrgId } from "@/lib/auth/client";
 import {
   fraudLabel,
+  fraudRequestKey,
   type BlacklistRecord,
   type FraudSection,
 } from "@/services/Fraud";
@@ -45,23 +46,21 @@ export function FraudPage() {
   const [editing, setEditing] = useState<BlacklistRecord | "new" | null>(null);
   const [importing, setImporting] = useState(false);
 
-  const query = useMemo(
-    () =>
-      Object.fromEntries(
-        [...params.entries()].filter(([key]) => key !== "tab"),
-      ),
-    [params],
+  const requestKey = fraudRequestKey(
+    section,
+    Object.fromEntries(params.entries()),
   );
-
   useEffect(() => {
+    const { section, query } = JSON.parse(requestKey);
     void fetchFraud(section, query);
-  }, [section, query]);
+  }, [requestKey]);
 
-  const current =
-    state.orgId === getOrgId() &&
-    state.queryKey === JSON.stringify({ section, query, id: undefined });
+  const current = state.orgId === getOrgId() && state.queryKey === requestKey;
 
-  const reload = () => void fetchFraud(section, query);
+  const reload = () =>
+    void fetchFraud(section, Object.fromEntries(params.entries()), undefined, {
+      force: true,
+    });
   const visibleSections = sections.filter(
     (tab) =>
       tab !== "settings" &&

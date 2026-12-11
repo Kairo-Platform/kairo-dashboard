@@ -32,6 +32,7 @@ export function FraudTransactionDetailsDrawer({
             fields={[
               ["Reference", transaction.reference],
               ["Direction", fraudLabel(transaction.kind)],
+              ["Account", transaction.accountName || "Customer"],
               ["Amount", amount(transaction.amountKobo)],
               [
                 "Date",

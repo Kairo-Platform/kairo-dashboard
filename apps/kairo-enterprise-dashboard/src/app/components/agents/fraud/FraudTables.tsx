@@ -6,7 +6,7 @@ import { FraudTransactionDetailsDrawer } from "./FraudTransactionDetailsDrawer";
 import { FraudAuditDetailsDrawer } from "./FraudAuditDetailsDrawer";
 import { Icon } from "@iconify/react";
 import { DATE_FORMAT, DATE_TIME_FORMAT, formatDate } from "@kairo/lib/utils";
-import { EmptyState, Table, Tag, TagType } from "@kairo/ui";
+import { CopyText, EmptyState, Table, Tag, TagType } from "@kairo/ui";
 import {
   fraudAmount,
   fraudLabel,
@@ -174,7 +174,12 @@ export function FraudTransactionsTable({
         pageNumber={data.page}
         limitNumber={data.limit}
         headers={[
-          { title: "Reference", render: (r: FraudFact) => r.reference },
+          {
+            title: "Reference",
+            render: (r: FraudFact) => (
+              <CopyText text={r.reference}>{r.reference}</CopyText>
+            ),
+          },
           { title: "Direction", render: (r: FraudFact) => fraudLabel(r.kind) },
           {
             title: "Account",
@@ -183,7 +188,7 @@ export function FraudTransactionsTable({
                 onClick={(event) => event.stopPropagation()}
                 href={`/agents/flow/conversations/${r.accountId}`}
               >
-                {r.accountId}
+                {r.accountName || "Customer"}
               </Link>
             ),
           },
