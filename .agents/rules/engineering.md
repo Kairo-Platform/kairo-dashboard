@@ -88,4 +88,6 @@ const { flowSettings, fetchingFlowSettings } = useEntity(flowStore);
 
 ## Validation
 
+Every dashboard update must pass Prettier. Format changed files with `pnpm format <files...>`, then verify them with `pnpm format:check <files...>`. Include new files and use the repository-installed Prettier version. Keep unrelated files out of formatting changes.
+
 Use the affected workspace's scripts: `pnpm --filter @kairo/enterprise-dashboard typecheck`, `pnpm --filter @kairo/enterprise-dashboard lint`, or the corresponding `@kairo/admin-dashboard` commands. Include both apps when changing a shared package. For UI changes, inspect responsive layouts and relevant loading, empty, validation, and failure states. For guidance-only changes, check links, skill metadata, Git visibility, and `git diff --check`; app builds are unnecessary. Report checks run and any unresolved failures.

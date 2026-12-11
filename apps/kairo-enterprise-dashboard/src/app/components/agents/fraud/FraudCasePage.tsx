@@ -40,7 +40,7 @@ export function FraudCasePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const state = useEntity(fraudStore);
-  const reload = () => void fetchFraud("cases", {}, id);
+  const reload = () => void fetchFraud("cases", {}, id, { force: true });
   useEffect(() => {
     void fetchFraud("cases", {}, id);
   }, [id]);
@@ -58,7 +58,8 @@ export function FraudCasePage() {
       <FraudContainer>
         {state.error ? null : state.fetching ||
           state.orgId !== getOrgId() ||
-          state.details?.case.id !== id ||
+          !state.details ||
+          state.details.case.id !== id ||
           !state.schema ? (
           <Flex justify="center" align="center" style={{ minHeight: "14rem" }}>
             <Loading>Loading investigation...</Loading>

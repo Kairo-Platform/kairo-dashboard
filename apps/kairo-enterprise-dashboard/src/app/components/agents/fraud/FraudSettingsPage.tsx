@@ -46,7 +46,8 @@ export function FraudSettingsPage({
     state.orgId === getOrgId() &&
     !!state.settings &&
     !!state.schema;
-  const reload = () => void fetchFraud("settings");
+  const reload = () =>
+    void fetchFraud("settings", {}, undefined, { force: true });
   useEffect(() => {
     if (section) void fetchFraud("settings");
   }, [section]);
