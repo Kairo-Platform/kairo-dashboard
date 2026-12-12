@@ -332,7 +332,7 @@ function CaseContent({
               <Flex direction="column" gap="0.75rem">
                 {data.case.relatedAccounts.map((id) => (
                   <Link key={id} href={`/agents/flow/conversations/${id}`}>
-                    {id}
+                    {data.case.relatedAccountNames?.[id] || "Customer"}
                   </Link>
                 ))}
               </Flex>

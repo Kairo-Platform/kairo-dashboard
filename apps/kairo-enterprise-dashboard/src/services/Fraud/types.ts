@@ -57,6 +57,7 @@ export interface FraudCase {
   reason: string;
   evidence: string[];
   relatedAccounts: string[];
+  relatedAccountNames?: Record<string, string>;
   createdAt: string;
   updatedAt: string;
   policyVersion: number;
