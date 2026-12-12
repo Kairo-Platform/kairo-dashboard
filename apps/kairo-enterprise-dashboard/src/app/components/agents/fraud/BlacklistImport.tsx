@@ -76,6 +76,7 @@ export function BlacklistImport({
       Footer={() => (
         <FraudModalFooter>
           <Button
+            style={{ minWidth: "5rem" }}
             classes={[ButtonClass.OUTLINED]}
             disabled={busy}
             onClick={onClose}
@@ -83,6 +84,7 @@ export function BlacklistImport({
             Cancel
           </Button>
           <Button
+            style={{ minWidth: "5rem" }}
             classes={[ButtonClass.SOLID]}
             disabled={!csv || busy}
             loading={busy}

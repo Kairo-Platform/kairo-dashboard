@@ -297,7 +297,7 @@ export function FraudTableFilters({
           <Flex justify="flex-end" gap="0.75rem">
             <div>
               <Button
-                style={{ height: "2rem" }}
+                style={{ minWidth: "5rem", height: "2rem" }}
                 classes={[ButtonClass.OUTLINED_GREY_TO_PRIMARY]}
                 onClick={() => apply(true)}
               >
@@ -307,7 +307,7 @@ export function FraudTableFilters({
             <div>
               <Button
                 classes={[ButtonClass.SOLID]}
-                style={{ height: "2rem" }}
+                style={{ minWidth: "5rem", height: "2rem" }}
                 onClick={() => apply()}
               >
                 Apply filter

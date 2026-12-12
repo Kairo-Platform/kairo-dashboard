@@ -109,6 +109,7 @@ export function BlacklistModal({
         <FraudModalFooter>
           {record && (
             <Button
+              style={{ minWidth: "5rem" }}
               classes={[ButtonClass.OUTLINED]}
               containerStyle={{ marginRight: "auto" }}
               disabled={saving}
@@ -118,6 +119,7 @@ export function BlacklistModal({
             </Button>
           )}
           <Button
+            style={{ minWidth: "5rem" }}
             classes={[ButtonClass.OUTLINED]}
             disabled={saving}
             onClick={onClose}
@@ -126,6 +128,7 @@ export function BlacklistModal({
           </Button>
           {catalog.canManage && (
             <Button
+              style={{ minWidth: "5rem" }}
               classes={[ButtonClass.SOLID]}
               loading={saving}
               disabled={saving}

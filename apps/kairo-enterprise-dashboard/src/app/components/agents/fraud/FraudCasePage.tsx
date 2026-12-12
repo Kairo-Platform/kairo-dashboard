@@ -142,6 +142,7 @@ function CaseContent({
         {catalog.canManage && (
           <div>
             <Button
+              style={{ minWidth: "5rem" }}
               classes={[
                 data.suspended ? ButtonClass.OUTLINED : ButtonClass.SOLID_RED,
               ]}
@@ -229,6 +230,7 @@ function CaseContent({
                   justify="flex-end"
                 >
                   <Button
+                    style={{ minWidth: "5rem" }}
                     classes={[ButtonClass.SOLID]}
                     loading={saving}
                     disabled={saving}
