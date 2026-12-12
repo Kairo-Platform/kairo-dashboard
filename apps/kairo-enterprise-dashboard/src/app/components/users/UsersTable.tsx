@@ -10,7 +10,7 @@ import {
   TagType,
 } from "@kairo/ui";
 import styled from "styled-components";
-import { DATE_FORMAT, formatDate } from "@kairo/lib/utils";
+import { DATE_TIME_FORMAT, formatDate } from "@kairo/lib/utils";
 import { UsersTableFilters } from "./UsersTableFilters";
 import { Icon } from "@iconify/react";
 
@@ -91,7 +91,7 @@ export const UsersTable = ({
     {
       title: "Date added",
       render: (row: UserRow) =>
-        String(formatDate(row.dateAdded, DATE_FORMAT) ?? "N/A"),
+        String(formatDate(row.dateAdded, DATE_TIME_FORMAT) ?? "N/A"),
     },
   ];
 

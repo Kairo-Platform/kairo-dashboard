@@ -5,7 +5,7 @@ import { useState } from "react";
 import { FraudTransactionDetailsDrawer } from "./FraudTransactionDetailsDrawer";
 import { FraudAuditDetailsDrawer } from "./FraudAuditDetailsDrawer";
 import { Icon } from "@iconify/react";
-import { DATE_FORMAT, DATE_TIME_FORMAT, formatDate } from "@kairo/lib/utils";
+import { DATE_TIME_FORMAT, formatDate } from "@kairo/lib/utils";
 import { CopyText, EmptyState, Table, Tag, TagType } from "@kairo/ui";
 import {
   fraudAmount,
@@ -44,7 +44,10 @@ export function FraudCasesTable({
       onRowClick={({ row }: { row: FraudCase }) => onView(row.id)}
       headers={[
         { title: "Rule", render: (r: FraudCase) => fraudLabel(r.ruleId) },
-        { title: "Account", render: (r: FraudCase) => r.accountId },
+        {
+          title: "Account",
+          render: (r: FraudCase) => r.accountName || "Customer",
+        },
         {
           title: "Severity",
           render: (r: FraudCase) => (
@@ -79,7 +82,7 @@ export function FraudCasesTable({
         {
           title: "Updated",
           render: (r: FraudCase) =>
-            String(formatDate(r.updatedAt, DATE_FORMAT) ?? ""),
+            String(formatDate(r.updatedAt, DATE_TIME_FORMAT) ?? ""),
         },
       ]}
     />
