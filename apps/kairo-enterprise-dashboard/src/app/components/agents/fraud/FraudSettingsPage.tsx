@@ -85,6 +85,7 @@ export function FraudSettingsPage({
             </div>
             <div>
               <Button
+                style={{ minWidth: "5rem" }}
                 classes={[ButtonClass.SOLID]}
                 loading={formState.saving}
                 disabled={formState.saving}

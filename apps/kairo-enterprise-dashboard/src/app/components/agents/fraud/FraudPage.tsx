@@ -77,6 +77,7 @@ export function FraudPage() {
       ]}
       appendElementToHeading={
         <Button
+          style={{ minWidth: "5rem" }}
           classes={[ButtonClass.OUTLINED_GREY_TO_PRIMARY]}
           onClick={() => router.push("/agents/fraud/settings")}
         >
@@ -111,6 +112,7 @@ export function FraudPage() {
               <Flex gap="0.75rem" wrap="wrap">
                 <div>
                   <Button
+                    style={{ minWidth: "5rem" }}
                     classes={[ButtonClass.OUTLINED]}
                     onClick={() => setImporting(true)}
                   >
@@ -119,6 +121,7 @@ export function FraudPage() {
                 </div>
                 <div>
                   <Button
+                    style={{ minWidth: "5rem" }}
                     classes={[ButtonClass.SOLID]}
                     onClick={() => setEditing("new")}
                   >

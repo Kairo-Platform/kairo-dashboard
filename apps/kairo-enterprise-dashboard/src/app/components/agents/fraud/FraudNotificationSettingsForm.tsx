@@ -190,6 +190,7 @@ export function FraudNotificationSettingsForm({
           <h4>Additional contacts</h4>
           {catalog.canManage && (
             <Button
+              style={{ minWidth: "5rem" }}
               classes={[ButtonClass.OUTLINED]}
               disabled={disabled || value.contacts.length >= 20}
               onClick={() =>
@@ -270,12 +271,14 @@ export function FraudNotificationSettingsForm({
           Footer={() => (
             <FraudModalFooter>
               <Button
+                style={{ minWidth: "5rem" }}
                 classes={[ButtonClass.OUTLINED]}
                 onClick={() => setEditing(null)}
               >
                 Cancel
               </Button>
               <Button
+                style={{ minWidth: "5rem" }}
                 classes={[ButtonClass.SOLID]}
                 disabled={disabled}
                 onClick={saveContact}
