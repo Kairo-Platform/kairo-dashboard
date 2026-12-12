@@ -47,6 +47,7 @@ export interface BulkResult {
   preview: BlacklistInput[];
 }
 export interface FraudCase {
+  accountName?: string | null;
   id: string;
   accountId: string;
   ruleId: string;
