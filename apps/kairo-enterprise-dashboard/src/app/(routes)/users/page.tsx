@@ -23,9 +23,10 @@ export default function UsersPage() {
   const startDate = params.get("startDate") || undefined;
   const endDate = params.get("endDate") || undefined;
   const channel = params.get("channel") || undefined;
+  const referralCode = params.get("referralCode")?.trim() || undefined;
   const filters = useMemo(
-    () => ({ page, limit, search, startDate, endDate, channel }),
-    [page, limit, search, startDate, endDate, channel],
+    () => ({ page, limit, search, startDate, endDate, channel, referralCode }),
+    [page, limit, search, startDate, endDate, channel, referralCode],
   );
   const usersState = useEntity(usersStore);
   useEffect(() => {
@@ -94,12 +95,11 @@ export default function UsersPage() {
               user.displayName ||
               (user.username ? `@${user.username}` : user.channelUserId),
             channel: user.channel,
-            contact:
-              ["INSTAGRAM", "TIKTOK"].includes(user.channel)
-                ? user.username
-                  ? `@${user.username}`
-                  : "N/A"
-                : user.channelUserId,
+            contact: ["INSTAGRAM", "TIKTOK"].includes(user.channel)
+              ? user.username
+                ? `@${user.username}`
+                : "N/A"
+              : user.channelUserId,
             status: user.status.toLowerCase(),
             dateAdded: user.createdAt,
           }))}
