@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button, ButtonClass, Flex } from "@/app/components/ui";
 import {
   DatePickerInput,
+  FormInput,
   SearchInput,
   SelectInput,
 } from "@/app/components/ui/inputs";
@@ -72,6 +73,9 @@ const UserFiltersForm: FC = () => {
   const [filterChannel, setFilterChannel] = useState(
     searchParams.get("channel") || "",
   );
+  const [filterReferralCode, setFilterReferralCode] = useState(
+    searchParams.get("referralCode") || "",
+  );
   const [search, setSearch] = useState(searchParams.get("search") || "");
   const previousSearch = useRef(search);
   const [searchInput, setSearchInput] = useState(
@@ -89,6 +93,10 @@ const UserFiltersForm: FC = () => {
 
     if (filterChannel) params.set("channel", filterChannel);
     else params.delete("channel");
+
+    const referralCode = filterReferralCode.trim();
+    if (referralCode) params.set("referralCode", referralCode);
+    else params.delete("referralCode");
 
     if (searchInput) params.set("search", searchInput);
     else params.delete("search");
@@ -123,13 +131,19 @@ const UserFiltersForm: FC = () => {
     setSearch("");
     setSearchInput("");
     setFilterChannel("");
+    setFilterReferralCode("");
     setFilterStartDate("");
     setFilterEndDate("");
 
     const params = new URLSearchParams(Array.from(searchParams.entries()));
-    ["page", "channel", "startDate", "endDate", "search"].forEach((key) =>
-      params.delete(key),
-    );
+    [
+      "page",
+      "channel",
+      "referralCode",
+      "startDate",
+      "endDate",
+      "search",
+    ].forEach((key) => params.delete(key));
     router.replace(`?${params.toString()}`);
     setShowFilter(false);
   };
@@ -230,6 +244,13 @@ const UserFiltersForm: FC = () => {
                     typeof option === "string" ? option : (option?.value ?? ""),
                   )
                 }
+              />
+              <FormInput
+                label="Referral code"
+                placeholder="Enter referral code"
+                value={filterReferralCode}
+                maxLength={11}
+                onChange={(event) => setFilterReferralCode(event.target.value)}
               />
             </div>
 
