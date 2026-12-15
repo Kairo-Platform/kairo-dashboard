@@ -1,0 +1,133 @@
+import { z } from "zod";
+
+export const businessSetupSteps = [
+  "BUSINESS_INFO",
+  "BUSINESS_CATEGORIES",
+  "BUSINESS_ENGAGEMENT",
+  "BUSINESS_MESSAGES",
+  "BUSINESS_BRIEFINGS",
+  "BUSINESS_REPORTS",
+  "BUSINESS_REVIEW",
+] as const;
+export type BusinessSetupStep = (typeof businessSetupSteps)[number];
+export type BusinessSetupFields = Record<string, string | string[]>;
+
+export const businessCategoryOptions = [
+  {
+    value: "PHYSICAL_PRODUCT",
+    label: "Physical products",
+    description: "Clothing, food, electronics and tangible goods",
+  },
+  {
+    value: "DIGITAL_PRODUCT",
+    label: "Digital products",
+    description: "E-books, courses, templates and downloadable files",
+  },
+  {
+    value: "SERVICE",
+    label: "Services",
+    description: "Consultations, bookings, appointments and other services",
+  },
+];
+export const engagementOptions = [
+  { value: "OFF", label: "Not now" },
+  { value: "ONCE_WEEKLY", label: "Once a week" },
+  { value: "TWICE_WEEKLY", label: "Twice a week" },
+  { value: "ONCE_MONTHLY", label: "Once a month" },
+  { value: "TWICE_MONTHLY", label: "Twice a month" },
+];
+export const messageTypeOptions = [
+  { value: "CHECK_IN", label: "Check-ins" },
+  { value: "NEW_ARRIVAL", label: "New arrivals" },
+  { value: "BIRTHDAY", label: "Birthdays" },
+  { value: "STORE_ADVERT", label: "Store adverts" },
+];
+export const briefingOptions = [
+  { value: "MORNING", label: "Morning" },
+  { value: "DAYTIME", label: "Daytime" },
+  { value: "EVENING", label: "Evening" },
+];
+export const reportOptions = [
+  { value: "BEGINNING", label: "Beginning of the month" },
+  { value: "MIDDLE", label: "Middle of the month" },
+  { value: "END", label: "End of the month" },
+];
+
+const text = (max: number) =>
+  z.string().trim().min(1, "Complete all required fields.").max(max);
+const choices = (values: string[], required = false) =>
+  z
+    .array(z.string())
+    .max(values.length)
+    .refine(
+      (items) =>
+        new Set(items).size === items.length &&
+        items.every((item) => values.includes(item)),
+      "Choose valid options.",
+    )
+    .refine(
+      (items) => !required || items.length > 0,
+      "Choose at least one option.",
+    );
+const step = <T extends z.ZodRawShape>(screen: BusinessSetupStep, data: T) =>
+  z
+    .object({
+      action: z.literal("submit"),
+      screen: z.literal(screen),
+      data: z.object({ ...data, setup_version: z.literal("2") }).strict(),
+    })
+    .strict();
+const newSetupSchema = z.union([
+  step("BUSINESS_INFO", {
+    businessName: text(120).min(2, "Enter your business name."),
+    businessType: text(120),
+    description: text(2000),
+    email: z.string().trim().email("Enter a valid business email.").max(255),
+    address: text(500),
+  }),
+  step("BUSINESS_CATEGORIES", {
+    categories: choices(
+      businessCategoryOptions.map((option) => option.value),
+      true,
+    ),
+  }),
+  step("BUSINESS_ENGAGEMENT", {
+    engagementFrequency: z.enum([
+      "OFF",
+      "ONCE_WEEKLY",
+      "TWICE_WEEKLY",
+      "ONCE_MONTHLY",
+      "TWICE_MONTHLY",
+    ]),
+  }),
+  step("BUSINESS_MESSAGES", {
+    messageTypes: choices(
+      messageTypeOptions.map((option) => option.value),
+      true,
+    ),
+  }),
+  step("BUSINESS_BRIEFINGS", {
+    briefingSlots: choices(briefingOptions.map((option) => option.value)),
+  }),
+  step("BUSINESS_REPORTS", {
+    monthlyReportTiming: choices(reportOptions.map((option) => option.value)),
+  }),
+  step("BUSINESS_REVIEW", { decision: z.enum(["CONFIRM", "EDIT"]) }),
+]);
+const legacySetupSchema = z
+  .object({
+    action: z.literal("submit"),
+    screen: z.literal("BUSINESS_INFO"),
+    data: z
+      .object({
+        businessName: text(255).min(2),
+        businessType: text(255),
+        email: z.string().trim().email().max(255),
+        address: text(500),
+        tagline: z.string().trim().max(255).optional(),
+        rcNumber: z.string().trim().max(255).optional(),
+      })
+      .strict(),
+  })
+  .strict();
+export const businessSetupSchema = z.union([newSetupSchema, legacySetupSchema]);

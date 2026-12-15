@@ -5,6 +5,7 @@ import styled from "styled-components";
 import { Button, ButtonClass, ButtonSize } from "@kairo/ui";
 import { FormInput } from "@kairo/ui/inputs";
 import SecureFormBrand from "./SecureFormBrand";
+import BusinessSetupForm from "./BusinessSetupForm";
 import {
   actionFormService,
   dashboardLoginSchema,
@@ -319,42 +320,46 @@ export default function SecureActionForm({ type }: { type: ActionFormType }) {
             </form>
           </>
         )}
-        {session?.stage === "BUSINESS_INFO" && (
-          <>
-            <h1>Set up your business</h1>
-            <form onSubmit={submit} autoComplete="off">
-              {businessFields.map(([key, label, placeholder], index) => (
-                <FormInput
-                  key={key}
-                  id={key}
-                  name={key}
-                  label={label}
-                  aria-label={label}
-                  placeholder={placeholder}
-                  type={key === "email" ? "email" : "text"}
-                  required={index < 4}
-                  maxLength={key === "address" ? 500 : 255}
-                  autoComplete="off"
-                  value={fields[key] ?? ""}
-                  onChange={(event) =>
-                    setFields((previous) => ({
-                      ...previous,
-                      [key]: event.target.value,
-                    }))
-                  }
-                />
-              ))}
-              <Button
-                type="submit"
-                classes={[ButtonClass.SOLID]}
-                size={ButtonSize.FULL}
-                disabled={busy}
-              >
-                {busy ? "Saving…" : "Continue"}
-              </Button>
-            </form>
-          </>
+        {type === "business_setup" && session?.data.setup_version === "2" && (
+          <BusinessSetupForm session={session} onSession={setSession} />
         )}
+        {session?.stage === "BUSINESS_INFO" &&
+          session.data.setup_version !== "2" && (
+            <>
+              <h1>Set up your business</h1>
+              <form onSubmit={submit} autoComplete="off">
+                {businessFields.map(([key, label, placeholder], index) => (
+                  <FormInput
+                    key={key}
+                    id={key}
+                    name={key}
+                    label={label}
+                    aria-label={label}
+                    placeholder={placeholder}
+                    type={key === "email" ? "email" : "text"}
+                    required={index < 4}
+                    maxLength={key === "address" ? 500 : 255}
+                    autoComplete="off"
+                    value={fields[key] ?? ""}
+                    onChange={(event) =>
+                      setFields((previous) => ({
+                        ...previous,
+                        [key]: event.target.value,
+                      }))
+                    }
+                  />
+                ))}
+                <Button
+                  type="submit"
+                  classes={[ButtonClass.SOLID]}
+                  size={ButtonSize.FULL}
+                  disabled={busy}
+                >
+                  {busy ? "Saving…" : "Continue"}
+                </Button>
+              </form>
+            </>
+          )}
         {session?.stage === "PROCESSING" && (
           <>
             <h1>Submission in progress</h1>
