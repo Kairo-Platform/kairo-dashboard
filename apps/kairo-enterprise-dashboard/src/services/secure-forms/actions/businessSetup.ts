@@ -12,6 +12,16 @@ export const businessSetupSteps = [
 export type BusinessSetupStep = (typeof businessSetupSteps)[number];
 export type BusinessSetupFields = Record<string, string | string[]>;
 
+export const businessCoverSchema = z.object({
+  size: z
+    .number()
+    .min(1, "Choose an image.")
+    .max(4 * 1024 * 1024, "Choose an image up to 4 MB."),
+  type: z.enum(["image/jpeg", "image/png"], {
+    message: "Choose a JPEG or PNG image.",
+  }),
+});
+
 export const businessCategoryOptions = [
   {
     value: "PHYSICAL_PRODUCT",

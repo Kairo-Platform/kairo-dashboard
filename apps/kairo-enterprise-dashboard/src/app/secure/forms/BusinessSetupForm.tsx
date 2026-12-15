@@ -10,6 +10,7 @@ import {
   SelectInput,
 } from "@kairo/ui/inputs";
 import { showErrorNotification } from "@kairo/utils";
+import BusinessCoverInput from "./BusinessCoverInput";
 import {
   actionFormService,
   businessSetupSchema,
@@ -26,6 +27,12 @@ import {
 
 const Content = styled.div`
   min-width: 0;
+  .cover-preview {
+    width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    border-radius: 8px;
+  }
   fieldset {
     border: 0;
     padding: 0;
@@ -241,7 +248,7 @@ export default function BusinessSetupForm({
           <>
             <small>
               Your business name will be used as your storefront name. You can
-              attach a cover image in your conversation after setup.
+              add a cover image below for customers to see on your store.
             </small>
             {infoFields.map(([key, label, placeholder, maxLength]) =>
               key === "description" ? (
@@ -272,6 +279,12 @@ export default function BusinessSetupForm({
                 />
               ),
             )}
+            <BusinessCoverInput
+              session={session}
+              disabled={busy}
+              onBusy={setBusy}
+              onSession={onSession}
+            />
             <small>
               Your public store location will be reviewed separately from your
               business contact details.
@@ -328,7 +341,17 @@ export default function BusinessSetupForm({
           </>
         )}
         {stage === "BUSINESS_REVIEW" && (
-          <div className="summary">{session.data.summary}</div>
+          <>
+            {session.data.coverUrl && (
+              <img
+                className="cover-preview"
+                src={session.data.coverUrl}
+                alt="Your store cover"
+                referrerPolicy="no-referrer"
+              />
+            )}
+            <div className="summary">{session.data.summary}</div>
+          </>
         )}
         <Flex className="actions">
           {stage === "BUSINESS_REVIEW" && (

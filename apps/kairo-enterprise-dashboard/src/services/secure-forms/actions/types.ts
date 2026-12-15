@@ -22,6 +22,9 @@ export type ActionFormSession = {
   data: {
     setup_version?: string;
     summary?: string;
+    coverUrl?: string;
+    coverLabel?: string;
+    hasCover?: boolean;
     values?: import("./businessSetup").BusinessSetupFields;
     authorization_heading?: string;
     authorization_detail?: string;

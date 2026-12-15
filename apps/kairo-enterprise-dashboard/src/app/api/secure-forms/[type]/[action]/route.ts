@@ -40,8 +40,8 @@ function sameOrigin(request: NextRequest) {
   }
 }
 
-async function readBody(request: NextRequest) {
-  if (Number(request.headers.get("content-length")) > 8192)
+async function readBytes(request: NextRequest, limit = 8192) {
+  if (Number(request.headers.get("content-length")) > limit)
     throw new Error("size");
   const reader = request.body?.getReader();
   if (!reader) throw new Error("body");
@@ -52,7 +52,7 @@ async function readBody(request: NextRequest) {
       const next = await reader.read();
       if (next.done) break;
       size += next.value.length;
-      if (size > 8192) {
+      if (size > limit) {
         await reader.cancel();
         throw new Error("size");
       }
@@ -61,7 +61,11 @@ async function readBody(request: NextRequest) {
   } finally {
     reader.releaseLock();
   }
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  return Buffer.concat(chunks);
+}
+
+async function readBody(request: NextRequest) {
+  return JSON.parse((await readBytes(request)).toString("utf8"));
 }
 
 async function handle(request: NextRequest, context: Context) {
@@ -74,7 +78,10 @@ async function handle(request: NextRequest, context: Context) {
   const handler = handlers[type as keyof typeof handlers];
   const cookieName = `${production ? "__Host-" : ""}kairo_form_${handler.path}`;
   if (
-    !["exchange", "session"].includes(action) ||
+    !["exchange", "session", "cover"].includes(action) ||
+    (action === "cover" &&
+      (type !== "business_setup" ||
+        !["POST", "DELETE"].includes(request.method))) ||
     (action === "exchange" && request.method !== "POST")
   ) {
     return NextResponse.json({ error: "Not found" }, { status: 404, headers });
@@ -95,17 +102,62 @@ async function handle(request: NextRequest, context: Context) {
     sameSite: "strict" as const,
     path: "/",
   };
-  if (request.method === "DELETE") {
+  if (request.method === "DELETE" && action !== "cover") {
     jar.set(cookieName, "", { ...cookieOptions, maxAge: 0 });
     return NextResponse.json({ ok: true }, { headers });
   }
   try {
     const session = capability.safeParse(jar.get(cookieName)?.value);
-    if (action === "session" && !session.success)
+    if (action !== "exchange" && !session.success)
       return NextResponse.json(
         { error: "Open a new secure form from your Kairo conversation." },
         { status: 401, headers },
       );
+    if (action === "cover") {
+      if (!session.success) throw new Error("session");
+      const base = resolveXApiBaseUrl();
+      if (!base) throw new Error("config");
+      const mime = request.headers.get("content-type")?.split(";")[0];
+      if (
+        request.method === "POST" &&
+        !["image/jpeg", "image/png"].includes(mime ?? "")
+      )
+        throw new Error("image type");
+      const bytes =
+        request.method === "POST"
+          ? await readBytes(request, 4 * 1024 * 1024)
+          : undefined;
+      const response = await fetch(
+        `${base.replace(/\/$/, "").replace(/\/v1$/, "")}/v1/agents/flow/hosted-forms/business_setup/cover`,
+        {
+          method: request.method,
+          cache: "no-store",
+          redirect: "error",
+          signal: AbortSignal.timeout(60000),
+          headers: {
+            Authorization: `Bearer ${session.data}`,
+            ...(mime ? { "Content-Type": mime } : {}),
+            "X-File-Name": (
+              request.headers.get("X-File-Name") ?? "cover-image"
+            ).slice(0, 1000),
+          },
+          ...(bytes ? { body: new Uint8Array(bytes) } : {}),
+        },
+      );
+      const result = await response.json();
+      if (!response.ok)
+        return NextResponse.json(
+          {
+            error:
+              typeof result.error === "string"
+                ? result.error.slice(0, 240)
+                : "Unable to upload this image.",
+          },
+          { status: response.status, headers },
+        );
+      if (result.type !== "business_setup") throw new Error("form type");
+      return NextResponse.json(result, { headers });
+    }
     const body =
       request.method === "POST" ? await readBody(request) : undefined;
     const payload =
