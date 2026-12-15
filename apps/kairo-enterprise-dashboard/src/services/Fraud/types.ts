@@ -8,6 +8,17 @@ export interface FraudRule {
   percentage: number;
   accountAgeDays: number;
 }
+export interface FraudOnboardingIntelligence {
+  monitorFirstWhatsappMessage: boolean;
+  firstMessageTypes: string[];
+  monitorWhatsappDisplayName: boolean;
+  displayNameTypes: string[];
+  referralSourceEnabled: boolean;
+  referralSourceTypes: string[];
+  monitoredReferralCodes: string[];
+  excludeKnownReferrals: boolean;
+  excludedRuleIds: string[];
+}
 export interface FraudSettings {
   version: number;
   mode: string;
@@ -17,6 +28,7 @@ export interface FraudSettings {
   blacklistMessage: string;
   suspensionTitle: string;
   suspensionMessage: string;
+  onboardingIntelligence: FraudOnboardingIntelligence;
   notifications: FraudNotificationSettings;
   rules: FraudRule[];
 }
@@ -126,6 +138,7 @@ export interface FraudSchema {
   notificationChannels: string[];
   notificationTriggers: string[];
   notificationStatuses: string[];
+  onboardingExemptibleRuleIds?: string[];
   canManage: boolean;
 }
 export interface FraudQuery {

@@ -22,6 +22,11 @@ import {
   fraudNotificationSettingsSchema,
   defaultFraudNotifications,
 } from "./FraudNotificationSettingsForm";
+import {
+  FraudOnboardingSettingsForm,
+  fraudOnboardingIntelligenceSchema,
+  defaultFraudOnboardingIntelligence,
+} from "./FraudOnboardingSettingsForm";
 import { FraudMessageEditor } from "./FraudMessageEditor";
 import { FraudContainer } from "./styles";
 import { z } from "zod";
@@ -40,6 +45,7 @@ import {
 } from "@/services/Fraud";
 
 const schema = z.object({
+  onboardingIntelligence: fraudOnboardingIntelligenceSchema,
   notifications: fraudNotificationSettingsSchema,
   suspensionEnabled: z.boolean(),
   blacklistEnabled: z.boolean(),
@@ -103,7 +109,14 @@ export const FraudSettingsForm = forwardRef<
     blacklistMessage:
       "We cannot send money to this account. No money was sent.\n\n{{customer_reason}}\n\n{{case_reference}}",
   };
-  const initialValue = { ...defaults, ...initial };
+  const initialValue = {
+    ...defaults,
+    ...initial,
+    onboardingIntelligence: {
+      ...defaultFraudOnboardingIntelligence,
+      ...initial.onboardingIntelligence,
+    },
+  };
   const [value, setValue] = useState(initialValue);
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -195,6 +208,12 @@ export const FraudSettingsForm = forwardRef<
             icon: "solar:settings-outline",
           },
           {
+            id: "onboarding",
+            label: "Onboarding intelligence",
+            description: "First interaction and referral signals",
+            icon: "solar:user-check-outline",
+          },
+          {
             id: "notifications",
             label: "Notifications",
             description: "Admin alerts and additional contacts",
@@ -254,21 +273,39 @@ export const FraudSettingsForm = forwardRef<
           </nav>
         </aside>
         {section === "general" ? (
-          <section className="fraud-general-panel">
+          <section
+            className={`fraud-general-panel${active === "onboarding" ? " fraud-general-panel--onboarding" : ""}`}
+          >
             <header>
               <h3>
-                {active === "notifications"
-                  ? "Notifications"
-                  : (definition?.label ?? "Setup")}
+                {active === "onboarding"
+                  ? "Onboarding intelligence"
+                  : active === "notifications"
+                    ? "Notifications"
+                    : (definition?.label ?? "Setup")}
               </h3>
               <p>
-                {active === "notifications"
-                  ? "Choose who receives fraud alerts and when they should be notified."
-                  : (definition?.description ??
-                    "Choose how Kairo responds to suspicious activity. Blacklist actions apply independently of behavioural rules.")}
+                {active === "onboarding"
+                  ? "Monitor the behaviour of users when they first interact with Kairo."
+                  : active === "notifications"
+                    ? "Choose who receives fraud alerts and when they should be notified."
+                    : (definition?.description ??
+                      "Choose how Kairo responds to suspicious activity. Blacklist actions apply independently of behavioural rules.")}
               </p>
             </header>
-            {active === "notifications" ? (
+            {active === "onboarding" ? (
+              <FraudOnboardingSettingsForm
+                value={value.onboardingIntelligence}
+                catalog={catalog}
+                disabled={disabled}
+                onChange={(onboardingIntelligence) =>
+                  setValue((current) => ({
+                    ...current,
+                    onboardingIntelligence,
+                  }))
+                }
+              />
+            ) : active === "notifications" ? (
               <FraudNotificationSettingsForm
                 value={value.notifications}
                 catalog={catalog}

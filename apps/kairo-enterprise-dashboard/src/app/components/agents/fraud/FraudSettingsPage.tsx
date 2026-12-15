@@ -18,7 +18,7 @@ export const fraudSettingsCards = [
   {
     id: "general",
     title: "General settings",
-    description: "Setup, behavioural rules and enforcement",
+    description: "Setup, onboarding intelligence and behavioural rules",
     icon: "solar:settings-outline",
     href: "/agents/fraud/settings/general-settings",
   },

@@ -36,6 +36,10 @@ export const FraudGeneralSettingsLayout = styled(SettingsLayout)`
     margin-bottom: 0;
   }
 
+  .fraud-general-panel.fraud-general-panel--onboarding {
+    max-width: 36.75rem;
+  }
+
   .fraud-general-panel {
     display: flex;
     flex-direction: column;
