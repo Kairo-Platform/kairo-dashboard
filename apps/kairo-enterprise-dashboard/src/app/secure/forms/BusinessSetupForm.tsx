@@ -244,7 +244,7 @@ export default function BusinessSetupForm({
               attach a cover image in your conversation after setup.
             </small>
             {infoFields.map(([key, label, placeholder, maxLength]) =>
-              key === "description" || key === "address" ? (
+              key === "description" ? (
                 <FormTextarea
                   key={key}
                   name={key}
