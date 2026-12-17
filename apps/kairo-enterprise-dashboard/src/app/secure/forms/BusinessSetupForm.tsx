@@ -298,24 +298,36 @@ export default function BusinessSetupForm({
             businessCategoryOptions,
           )}
         {stage === "BUSINESS_ENGAGEMENT" && (
-          <SelectInput
-            name="engagementFrequency"
-            label="How often should Kairo contact your customers?"
-            placeholder="Choose a frequency"
-            options={engagementOptions}
-            value={value("engagementFrequency")}
-            disabled={busy}
-            onChange={(selected: string) =>
-              set("engagementFrequency", selected)
-            }
-          />
+          <>
+            <SelectInput
+              name="engagementFrequency"
+              label="How often should Kairo contact your customers?"
+              placeholder="Choose a frequency"
+              options={engagementOptions}
+              value={value("engagementFrequency")}
+              disabled={busy}
+              onChange={(selected: string) =>
+                set("engagementFrequency", selected)
+              }
+            />
+            <small>
+              Only customers who opt in can receive updates. You can leave this
+              off.
+            </small>
+          </>
         )}
-        {stage === "BUSINESS_MESSAGES" &&
-          checkboxes(
-            "messageTypes",
-            "Which updates should customers receive?",
-            messageTypeOptions,
-          )}
+        {stage === "BUSINESS_MESSAGES" && (
+          <>
+            {checkboxes(
+              "messageTypes",
+              "Which updates should customers receive?",
+              messageTypeOptions,
+            )}
+            <small>
+              After activation, ask Kairo to preview customer updates.
+            </small>
+          </>
+        )}
         {stage === "BUSINESS_BRIEFINGS" && (
           <>
             {checkboxes(

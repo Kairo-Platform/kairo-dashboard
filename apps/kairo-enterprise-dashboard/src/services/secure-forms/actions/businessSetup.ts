@@ -51,6 +51,7 @@ export const messageTypeOptions = [
   { value: "NEW_ARRIVAL", label: "New arrivals" },
   { value: "BIRTHDAY", label: "Birthdays" },
   { value: "STORE_ADVERT", label: "Store adverts" },
+  { value: "SPECIAL_OFFER", label: "Special offers" },
 ];
 export const briefingOptions = [
   { value: "MORNING", label: "Morning" },
