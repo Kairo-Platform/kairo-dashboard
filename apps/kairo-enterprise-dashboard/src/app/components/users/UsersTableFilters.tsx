@@ -48,6 +48,10 @@ const UsersTableFiltersContainer = styled.div`
     width: 100%;
   }
 
+  .FilterGrid .walletNumber {
+    grid-column: 1 / -1;
+  }
+
   @media (max-width: 600px) {
     .FilterAction {
       left: 0;
@@ -76,6 +80,11 @@ const UserFiltersForm: FC = () => {
   const [filterReferralCode, setFilterReferralCode] = useState(
     searchParams.get("referralCode") || "",
   );
+  const [filterWalletNumber, setFilterWalletNumber] = useState(
+    searchParams.get("walletNumber")?.trim() || "",
+  );
+  const invalidWalletNumber =
+    filterWalletNumber !== "" && !/^\d{10}$/.test(filterWalletNumber);
   const [search, setSearch] = useState(searchParams.get("search") || "");
   const previousSearch = useRef(search);
   const [searchInput, setSearchInput] = useState(
@@ -97,6 +106,9 @@ const UserFiltersForm: FC = () => {
     const referralCode = filterReferralCode.trim();
     if (referralCode) params.set("referralCode", referralCode);
     else params.delete("referralCode");
+
+    if (filterWalletNumber) params.set("walletNumber", filterWalletNumber);
+    else params.delete("walletNumber");
 
     if (searchInput) params.set("search", searchInput);
     else params.delete("search");
@@ -128,10 +140,12 @@ const UserFiltersForm: FC = () => {
   };
 
   const handleClearFilter = () => {
+    previousSearch.current = "";
     setSearch("");
     setSearchInput("");
     setFilterChannel("");
     setFilterReferralCode("");
+    setFilterWalletNumber("");
     setFilterStartDate("");
     setFilterEndDate("");
 
@@ -140,6 +154,7 @@ const UserFiltersForm: FC = () => {
       "page",
       "channel",
       "referralCode",
+      "walletNumber",
       "startDate",
       "endDate",
       "search",
@@ -252,6 +267,23 @@ const UserFiltersForm: FC = () => {
                 maxLength={11}
                 onChange={(event) => setFilterReferralCode(event.target.value)}
               />
+              <FormInput
+                className="walletNumber"
+                label="Wallet number"
+                aria-label="Wallet number"
+                placeholder="Enter 10-digit wallet number"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="off"
+                value={filterWalletNumber}
+                onChange={(event) => setFilterWalletNumber(event.target.value)}
+                aria-invalid={invalidWalletNumber}
+                message={
+                  invalidWalletNumber
+                    ? { type: "error", content: "Enter exactly 10 digits." }
+                    : undefined
+                }
+              />
             </div>
 
             <Flex
@@ -274,6 +306,7 @@ const UserFiltersForm: FC = () => {
                   type="button"
                   classes={[ButtonClass.SOLID]}
                   style={{ height: "2rem" }}
+                  disabled={invalidWalletNumber}
                   onClick={handleApplyFilter}
                 >
                   Apply filter

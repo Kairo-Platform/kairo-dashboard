@@ -29,6 +29,7 @@ export type UserRow = {
 
 export type UsersTableProps = {
   users: UserRow[];
+  hasFilters?: boolean;
   loading?: boolean;
   onRefresh?: () => void;
   onViewConversation?: (userId: string) => void;
@@ -53,6 +54,7 @@ const humanize = (value: string) =>
 
 export const UsersTable = ({
   users,
+  hasFilters = false,
   loading = false,
   onViewConversation,
   page,
@@ -121,8 +123,12 @@ export const UsersTable = ({
         </Flex>
       ) : (
         <EmptyState
-          title="No users onboarded yet."
-          message="Onboarded users will be displayed here."
+          title={hasFilters ? "No matching users." : "No users onboarded yet."}
+          message={
+            hasFilters
+              ? "Try a different search or clear your filters."
+              : "Onboarded users will be displayed here."
+          }
           icon={<Icon icon="majesticons:users-line" width={48} height={48} />}
         />
       )}
