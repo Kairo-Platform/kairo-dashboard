@@ -210,7 +210,7 @@ export const FraudSettingsForm = forwardRef<
           {
             id: "onboarding",
             label: "Onboarding intelligence",
-            description: "First interaction and referral signals",
+            description: "First interaction, referrals and account age",
             icon: "solar:user-check-outline",
           },
           {
@@ -286,7 +286,7 @@ export const FraudSettingsForm = forwardRef<
               </h3>
               <p>
                 {active === "onboarding"
-                  ? "Monitor the behaviour of users when they first interact with Kairo."
+                  ? "Choose which onboarding signals to monitor and when to exclude individual activity rules."
                   : active === "notifications"
                     ? "Choose who receives fraud alerts and when they should be notified."
                     : (definition?.description ??
