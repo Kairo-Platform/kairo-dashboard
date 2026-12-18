@@ -24,9 +24,28 @@ export default function UsersPage() {
   const endDate = params.get("endDate") || undefined;
   const channel = params.get("channel") || undefined;
   const referralCode = params.get("referralCode")?.trim() || undefined;
+  const walletNumber = params.get("walletNumber")?.trim() || undefined;
   const filters = useMemo(
-    () => ({ page, limit, search, startDate, endDate, channel, referralCode }),
-    [page, limit, search, startDate, endDate, channel, referralCode],
+    () => ({
+      page,
+      limit,
+      search,
+      startDate,
+      endDate,
+      channel,
+      referralCode,
+      walletNumber,
+    }),
+    [
+      page,
+      limit,
+      search,
+      startDate,
+      endDate,
+      channel,
+      referralCode,
+      walletNumber,
+    ],
   );
   const usersState = useEntity(usersStore);
   useEffect(() => {
@@ -84,6 +103,14 @@ export default function UsersPage() {
       </div>
       <Suspense fallback={null}>
         <UsersTable
+          hasFilters={Boolean(
+            search ||
+            startDate ||
+            endDate ||
+            channel ||
+            referralCode ||
+            walletNumber,
+          )}
           onViewConversation={(userId) =>
             router.push(
               `${URL.USERS_CONVERSATION_DETAILS_URL.replace(":userId", encodeURIComponent(userId))}?${params.toString()}`,
