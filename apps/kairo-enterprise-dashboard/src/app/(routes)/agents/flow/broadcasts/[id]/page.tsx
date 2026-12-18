@@ -72,6 +72,23 @@ export default function BroadcastDetailsPage() {
     state.queryKey === JSON.stringify({ id, query });
   const details = current ? state.details : null;
   const loading = !current || state.loading;
+  const pending = Boolean(
+    details?.broadcast.counts.QUEUED || details?.broadcast.counts.SENDING,
+  );
+  useEffect(() => {
+    if (!pending || loading || retrying || cancelling) return;
+    let refreshing = false;
+    const poll = window.setInterval(async () => {
+      if (refreshing || document.visibilityState !== "visible") return;
+      refreshing = true;
+      try {
+        await fetchBroadcastHistory(query, id, true);
+      } finally {
+        refreshing = false;
+      }
+    }, 10_000);
+    return () => window.clearInterval(poll);
+  }, [pending, loading, retrying, cancelling, query, id]);
   const canRetry =
     details &&
     (details.broadcast.counts.FAILED > 0 ||

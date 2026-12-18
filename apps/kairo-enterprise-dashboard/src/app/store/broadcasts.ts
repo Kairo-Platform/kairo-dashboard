@@ -174,17 +174,29 @@ let latestHistoryRequest = 0;
 export const fetchBroadcastHistory = async (
   query: BroadcastQuery,
   id?: string,
+  silent = false,
 ) => {
-  const request = ++latestHistoryRequest;
   let orgId = getOrgId();
-  void broadcastHistoryStore.set({
-    list: null,
-    details: null,
-    recipients: null,
-    loading: true,
-    queryKey: JSON.stringify({ id, query }),
-    orgId,
-  });
+  const queryKey = JSON.stringify({ id, query });
+  const current = broadcastHistoryStore.get();
+  if (
+    silent &&
+    (current.loading ||
+      current.queryKey !== queryKey ||
+      current.orgId !== orgId)
+  )
+    return;
+  const request = ++latestHistoryRequest;
+  if (!silent) {
+    void broadcastHistoryStore.set({
+      list: null,
+      details: null,
+      recipients: null,
+      loading: true,
+      queryKey,
+      orgId,
+    });
+  }
   try {
     orgId = await organization();
     if (request !== latestHistoryRequest) return;
@@ -211,7 +223,7 @@ export const fetchBroadcastHistory = async (
         }));
     }
   } catch (error) {
-    if (request === latestHistoryRequest && getOrgId() === orgId) {
+    if (!silent && request === latestHistoryRequest && getOrgId() === orgId) {
       void broadcastHistoryStore.set((s) => ({ ...s, orgId }));
       showErrorNotification({
         message: parseApiError(
@@ -221,7 +233,7 @@ export const fetchBroadcastHistory = async (
       });
     }
   } finally {
-    if (request === latestHistoryRequest)
+    if (!silent && request === latestHistoryRequest)
       void broadcastHistoryStore.set((s) => ({ ...s, loading: false }));
   }
 };
