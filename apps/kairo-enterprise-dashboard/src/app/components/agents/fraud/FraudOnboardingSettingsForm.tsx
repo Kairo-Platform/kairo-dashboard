@@ -20,8 +20,11 @@ export const defaultFraudOnboardingIntelligence: FraudOnboardingIntelligence = {
   excludeKnownReferrals: true,
   excludedRuleIds: ["RAPID_FORWARDING", "BALANCE_DEPLETION"],
   monitoredReferralCodes: [],
+  accountAgeEnabled: true,
+  accountAgeDays: 30,
 };
 
+const ageInDays = z.number().int().min(1).max(36500);
 const referralCodes = z
   .array(
     z
@@ -45,6 +48,8 @@ export const fraudOnboardingIntelligenceSchema = z
     excludeKnownReferrals: z.boolean(),
     excludedRuleIds: z.array(z.string()),
     monitoredReferralCodes: referralCodes,
+    accountAgeEnabled: z.boolean(),
+    accountAgeDays: ageInDays,
   })
   .refine(
     (value) =>
@@ -244,8 +249,8 @@ export function FraudOnboardingSettingsForm({
             }
           />
           <small>
-            Normal fraud rules apply to these codes, even when referral
-            exclusions are enabled. Separate codes with commas.
+            These codes keep all fraud checks active, even for older accounts.
+            Separate codes with commas.
           </small>
           <CheckboxInput
             name="excludedRuleIds"
@@ -259,6 +264,43 @@ export function FraudOnboardingSettingsForm({
               onChange({ ...value, excludedRuleIds })
             }
           />
+        </Options>
+      </MonitoringCard>
+      <MonitoringCard
+        title="Account age"
+        description="Exclude accounts from individual activity checks once they reach the minimum age."
+        enabled={value.accountAgeEnabled}
+        disabled={disabled}
+        onChange={(accountAgeEnabled) =>
+          onChange({
+            ...value,
+            accountAgeEnabled,
+            accountAgeDays: ageInDays.safeParse(value.accountAgeDays).success
+              ? value.accountAgeDays
+              : defaultFraudOnboardingIntelligence.accountAgeDays,
+          })
+        }
+      >
+        <Options>
+          <FormInput
+            label="Minimum account age (days)"
+            aria-label="Minimum account age (days)"
+            placeholder="e.g. 30"
+            type="number"
+            min={1}
+            max={36500}
+            disabled={disabled || !value.accountAgeEnabled}
+            value={value.accountAgeDays || ""}
+            onChange={(event) =>
+              onChange({ ...value, accountAgeDays: Number(event.target.value) })
+            }
+          />
+          <small>
+            Age starts when Kairo first saw the account owner. After signup,
+            qualifying accounts skip rapid forwarding, balance depletion, new
+            account activity and multiple funding source checks. Blacklist and
+            shared account checks stay active.
+          </small>
         </Options>
       </MonitoringCard>
     </div>

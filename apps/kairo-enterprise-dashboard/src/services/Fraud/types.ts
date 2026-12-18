@@ -16,6 +16,8 @@ export interface FraudOnboardingIntelligence {
   referralSourceEnabled: boolean;
   referralSourceTypes: string[];
   monitoredReferralCodes: string[];
+  accountAgeEnabled: boolean;
+  accountAgeDays: number;
   excludeKnownReferrals: boolean;
   excludedRuleIds: string[];
 }
