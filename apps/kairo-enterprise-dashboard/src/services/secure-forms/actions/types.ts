@@ -22,6 +22,7 @@ export type ActionFormSession = {
   data: {
     setup_version?: string;
     summary?: string;
+    documentTypes?: string[];
     coverUrl?: string;
     coverLabel?: string;
     hasCover?: boolean;

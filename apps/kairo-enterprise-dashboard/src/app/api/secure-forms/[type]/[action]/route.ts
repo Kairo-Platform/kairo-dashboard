@@ -8,6 +8,9 @@ import {
   dashboardLoginSchema,
   transferPinSchema,
   businessSetupSchema,
+  documentTypeSchema,
+  businessDocumentSchema,
+  documentChunkSize,
 } from "@/services/secure-forms/actions";
 
 export const dynamic = "force-dynamic";
@@ -76,10 +79,11 @@ async function handle(request: NextRequest, context: Context) {
       { status: 404, headers },
     );
   const handler = handlers[type as keyof typeof handlers];
+  const upload = action === "cover" || action === "document";
   const cookieName = `${production ? "__Host-" : ""}kairo_form_${handler.path}`;
   if (
-    !["exchange", "session", "cover"].includes(action) ||
-    (action === "cover" &&
+    !["exchange", "session", "cover", "document"].includes(action) ||
+    (upload &&
       (type !== "business_setup" ||
         !["POST", "DELETE"].includes(request.method))) ||
     (action === "exchange" && request.method !== "POST")
@@ -102,7 +106,7 @@ async function handle(request: NextRequest, context: Context) {
     sameSite: "strict" as const,
     path: "/",
   };
-  if (request.method === "DELETE" && action !== "cover") {
+  if (request.method === "DELETE" && !upload) {
     jar.set(cookieName, "", { ...cookieOptions, maxAge: 0 });
     return NextResponse.json({ ok: true }, { headers });
   }
@@ -113,22 +117,55 @@ async function handle(request: NextRequest, context: Context) {
         { error: "Open a new secure form from your Kairo conversation." },
         { status: 401, headers },
       );
-    if (action === "cover") {
+    if (upload) {
       if (!session.success) throw new Error("session");
       const base = resolveXApiBaseUrl();
       if (!base) throw new Error("config");
       const mime = request.headers.get("content-type")?.split(";")[0];
+      const uploadHeaders: Record<string, string> = {};
+      if (action === "document") {
+        uploadHeaders["X-Document-Type"] = documentTypeSchema.parse(
+          request.headers.get("X-Document-Type"),
+        );
+        if (request.method === "POST") {
+          const { size } = businessDocumentSchema.parse({
+            type: mime,
+            size: Number(request.headers.get("X-Upload-Size")),
+          });
+          const offset = z.coerce
+            .number()
+            .int()
+            .min(0)
+            .lt(size)
+            .multipleOf(documentChunkSize)
+            .parse(request.headers.get("X-Upload-Offset"));
+          uploadHeaders["X-Upload-Offset"] = String(offset);
+          uploadHeaders["X-Upload-Size"] = String(size);
+          uploadHeaders["X-Upload-Id"] = z
+            .string()
+            .uuid()
+            .parse(request.headers.get("X-Upload-Id"));
+        }
+      } else if (request.method === "POST") {
+        uploadHeaders["X-File-Name"] = (
+          request.headers.get("X-File-Name") ?? "cover-image"
+        ).slice(0, 1000);
+      }
       if (
         request.method === "POST" &&
+        action === "cover" &&
         !["image/jpeg", "image/png"].includes(mime ?? "")
       )
         throw new Error("image type");
       const bytes =
         request.method === "POST"
-          ? await readBytes(request, 4 * 1024 * 1024)
+          ? await readBytes(
+              request,
+              action === "document" ? documentChunkSize : 4 * 1024 * 1024,
+            )
           : undefined;
       const response = await fetch(
-        `${base.replace(/\/$/, "").replace(/\/v1$/, "")}/v1/agents/flow/hosted-forms/business_setup/cover`,
+        `${base.replace(/\/$/, "").replace(/\/v1$/, "")}/v1/agents/flow/hosted-forms/business_setup/${action}`,
         {
           method: request.method,
           cache: "no-store",
@@ -137,9 +174,7 @@ async function handle(request: NextRequest, context: Context) {
           headers: {
             Authorization: `Bearer ${session.data}`,
             ...(mime ? { "Content-Type": mime } : {}),
-            "X-File-Name": (
-              request.headers.get("X-File-Name") ?? "cover-image"
-            ).slice(0, 1000),
+            ...uploadHeaders,
           },
           ...(bytes ? { body: new Uint8Array(bytes) } : {}),
         },
@@ -151,7 +186,7 @@ async function handle(request: NextRequest, context: Context) {
             error:
               typeof result.error === "string"
                 ? result.error.slice(0, 240)
-                : "Unable to upload this image.",
+                : "Unable to upload this file.",
           },
           { status: response.status, headers },
         );

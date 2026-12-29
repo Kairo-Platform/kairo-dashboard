@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import styled from "styled-components";
+import Image from "next/image";
 import { Button, ButtonClass, ButtonSize, Flex } from "@kairo/ui";
 import {
   CheckboxInput,
@@ -10,12 +11,14 @@ import {
   SelectInput,
 } from "@kairo/ui/inputs";
 import { showErrorNotification } from "@kairo/utils";
+import BusinessDocumentInput from "./BusinessDocumentInput";
 import BusinessCoverInput from "./BusinessCoverInput";
 import {
   actionFormService,
   businessSetupSchema,
   businessSetupSteps,
   businessCategoryOptions,
+  registrationOptions,
   engagementOptions,
   messageTypeOptions,
   briefingOptions,
@@ -29,6 +32,7 @@ const Content = styled.div`
   min-width: 0;
   .cover-preview {
     width: 100%;
+    height: auto;
     max-height: 220px;
     object-fit: contain;
     border-radius: 8px;
@@ -81,7 +85,10 @@ const fieldsByStep: Record<BusinessSetupStep, string[]> = {
     "description",
     "email",
     "address",
+    "serviceArea",
+    "companyType",
   ],
+  BUSINESS_CAC: ["rcNumber"],
   BUSINESS_CATEGORIES: ["categories"],
   BUSINESS_ENGAGEMENT: ["engagementFrequency"],
   BUSINESS_MESSAGES: ["messageTypes"],
@@ -91,6 +98,7 @@ const fieldsByStep: Record<BusinessSetupStep, string[]> = {
 };
 const headings: Record<BusinessSetupStep, string> = {
   BUSINESS_INFO: "Set up your business",
+  BUSINESS_CAC: "CAC registration",
   BUSINESS_CATEGORIES: "Business categories",
   BUSINESS_ENGAGEMENT: "Customer engagement",
   BUSINESS_MESSAGES: "Customer updates",
@@ -129,9 +137,10 @@ export default function BusinessSetupForm({
   onSession: (value: ActionFormSession) => void;
 }) {
   const [service] = useState(() => actionFormService("business_setup"));
-  const [fields, setFields] = useState<BusinessSetupFields>(
-    session.data.values ?? {},
-  );
+  const [fields, setFields] = useState<BusinessSetupFields>({
+    companyType: "NONE",
+    ...session.data.values,
+  });
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const clear = () => setFields({});
@@ -247,8 +256,8 @@ export default function BusinessSetupForm({
         {stage === "BUSINESS_INFO" && (
           <>
             <small>
-              Your business name will be used as your storefront name. You can
-              add a cover image below for customers to see on your store.
+              Tell us about your business. You can review the details before
+              saving.
             </small>
             {infoFields.map(([key, label, placeholder, maxLength]) =>
               key === "description" ? (
@@ -279,6 +288,25 @@ export default function BusinessSetupForm({
                 />
               ),
             )}
+            <FormInput
+              name="serviceArea"
+              label="Public service area (optional)"
+              placeholder="For example, Lagos and Abuja"
+              maxLength={500}
+              disabled={busy}
+              value={value("serviceArea")}
+              autoComplete="off"
+              onChange={(event) => set("serviceArea", event.target.value)}
+            />
+            <SelectInput
+              name="companyType"
+              label="CAC registration"
+              placeholder="Choose your registration type"
+              options={registrationOptions}
+              value={value("companyType") || "NONE"}
+              disabled={busy}
+              onChange={(selected: string) => set("companyType", selected)}
+            />
             <BusinessCoverInput
               session={session}
               disabled={busy}
@@ -286,9 +314,31 @@ export default function BusinessSetupForm({
               onSession={onSession}
             />
             <small>
-              Your public store location will be reviewed separately from your
-              business contact details.
+              Customers can see your business name, description, service area
+              and cover when you publish your store. Your email, business
+              address and registration documents stay private.
             </small>
+          </>
+        )}
+        {stage === "BUSINESS_CAC" && (
+          <>
+            <FormInput
+              name="rcNumber"
+              label="Registration number"
+              placeholder="Enter your CAC registration number"
+              required
+              maxLength={120}
+              disabled={busy}
+              value={value("rcNumber")}
+              autoComplete="off"
+              onChange={(event) => set("rcNumber", event.target.value)}
+            />
+            <BusinessDocumentInput
+              session={session}
+              disabled={busy}
+              onBusy={setBusy}
+              onSession={onSession}
+            />
           </>
         )}
         {stage === "BUSINESS_CATEGORIES" &&
@@ -355,7 +405,10 @@ export default function BusinessSetupForm({
         {stage === "BUSINESS_REVIEW" && (
           <>
             {session.data.coverUrl && (
-              <img
+              <Image
+                unoptimized
+                width={480}
+                height={270}
                 className="cover-preview"
                 src={session.data.coverUrl}
                 alt="Your store cover"

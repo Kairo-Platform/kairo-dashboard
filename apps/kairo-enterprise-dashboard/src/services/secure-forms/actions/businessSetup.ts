@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const businessSetupSteps = [
   "BUSINESS_INFO",
+  "BUSINESS_CAC",
   "BUSINESS_CATEGORIES",
   "BUSINESS_ENGAGEMENT",
   "BUSINESS_MESSAGES",
@@ -19,6 +20,44 @@ export const businessCoverSchema = z.object({
     .max(4 * 1024 * 1024, "Choose an image up to 4 MB."),
   type: z.enum(["image/jpeg", "image/png"], {
     message: "Choose a JPEG or PNG image.",
+  }),
+});
+
+export const registrationOptions = [
+  { value: "NONE", label: "Skip registration" },
+  { value: "BUSINESS_NAME", label: "Business name" },
+  { value: "LIMITED_LIABILITY_COMPANY", label: "Limited liability company" },
+  { value: "INCORPORATED_TRUSTEES", label: "Incorporated trustees" },
+  { value: "LIMITED_PARTNERSHIP", label: "Limited partnership" },
+  {
+    value: "LIMITED_LIABILITY_PARTNERSHIP",
+    label: "Limited liability partnership",
+  },
+];
+
+export const documentOptions = [
+  { value: "CAC_STATUS_REPORT", label: "CAC status report" },
+  { value: "PROOF_OF_ADDRESS", label: "Proof of address" },
+  { value: "CAC_CERTIFICATE", label: "CAC certificate" },
+  {
+    value: "CERTIFICATE_OF_INCORPORATION",
+    label: "Certificate of incorporation",
+  },
+  { value: "MEMART", label: "Memorandum and articles" },
+];
+
+export const documentChunkSize = 4 * 1024 * 1024;
+export const documentTypeSchema = z
+  .string()
+  .refine((type) => documentOptions.some(({ value }) => value === type));
+export const businessDocumentSchema = z.object({
+  size: z
+    .number()
+    .int()
+    .min(1, "Choose a document.")
+    .max(10 * 1024 * 1024, "Choose a document up to 10 MB."),
+  type: z.enum(["application/pdf", "image/jpeg", "image/png"], {
+    message: "Choose a PDF, JPEG or PNG.",
   }),
 });
 
@@ -95,7 +134,13 @@ const newSetupSchema = z.union([
     description: text(2000),
     email: z.string().trim().email("Enter a valid business email.").max(255),
     address: text(500),
+    companyType: z
+      .string()
+      .refine((type) => registrationOptions.some(({ value }) => value === type))
+      .optional(),
+    serviceArea: z.string().trim().max(500).optional(),
   }),
+  step("BUSINESS_CAC", { rcNumber: text(120) }),
   step("BUSINESS_CATEGORIES", {
     categories: choices(
       businessCategoryOptions.map((option) => option.value),
