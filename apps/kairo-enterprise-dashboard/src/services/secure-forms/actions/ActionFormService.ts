@@ -5,47 +5,34 @@ import type { ActionFormSession, ActionFormType } from "./types";
 export const actionFormService = (type: ActionFormType) =>
   createSecureFormService<ActionFormSession>(type);
 
-export async function uploadBusinessCover(
-  file: File | null,
-): Promise<ActionFormSession> {
-  const response = await fetch("/api/secure-forms/business_setup/cover", {
-    method: file ? "POST" : "DELETE",
-    credentials: "same-origin",
-    cache: "no-store",
-    headers: {
-      "X-Kairo-Form": "1",
-      ...(file
-        ? {
-            "Content-Type": file.type,
-            "X-File-Name": encodeURIComponent(file.name),
-          }
-        : {}),
-    },
-    ...(file ? { body: file } : {}),
-  });
-  const result = await response.json();
-  if (!response.ok)
-    throw new Error(
-      result.error || "Unable to upload this image. Please try again.",
-    );
-  return result as ActionFormSession;
+export function uploadBusinessCover(file: File | null) {
+  return uploadBusinessFile(
+    "cover",
+    file,
+    file ? { "X-File-Name": encodeURIComponent(file.name) } : {},
+  );
 }
 
-export async function changeBusinessDocument(
-  type: string,
+export function changeBusinessDocument(type: string, file: File | null) {
+  return uploadBusinessFile("document", file, { "X-Document-Type": type });
+}
+
+async function uploadBusinessFile(
+  action: "document" | "cover",
   file: File | null,
+  headers: Record<string, string>,
 ): Promise<ActionFormSession> {
   const uploadId = crypto.randomUUID();
   let offset = 0;
   let result: ActionFormSession;
   do {
-    const response = await fetch("/api/secure-forms/business_setup/document", {
+    const response = await fetch(`/api/secure-forms/business_setup/${action}`, {
       method: file ? "POST" : "DELETE",
       credentials: "same-origin",
       cache: "no-store",
       headers: {
         "X-Kairo-Form": "1",
-        "X-Document-Type": type,
+        ...headers,
         ...(file && {
           "Content-Type": file.type,
           "X-Upload-Id": uploadId,
@@ -57,7 +44,7 @@ export async function changeBusinessDocument(
     });
     const data = await response.json();
     if (!response.ok)
-      throw new Error(data.error || "Unable to update this document.");
+      throw new Error(data.error || "Unable to update this file.");
     result = data;
     offset += documentChunkSize;
   } while (file && offset < file.size);

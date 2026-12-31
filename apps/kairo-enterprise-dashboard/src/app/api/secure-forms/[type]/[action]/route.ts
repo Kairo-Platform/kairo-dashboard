@@ -10,6 +10,7 @@ import {
   businessSetupSchema,
   documentTypeSchema,
   businessDocumentSchema,
+  businessCoverSchema,
   documentChunkSize,
 } from "@/services/secure-forms/actions";
 
@@ -127,11 +128,25 @@ async function handle(request: NextRequest, context: Context) {
         uploadHeaders["X-Document-Type"] = documentTypeSchema.parse(
           request.headers.get("X-Document-Type"),
         );
-        if (request.method === "POST") {
-          const { size } = businessDocumentSchema.parse({
-            type: mime,
-            size: Number(request.headers.get("X-Upload-Size")),
-          });
+      } else if (request.method === "POST") {
+        uploadHeaders["X-File-Name"] = (
+          request.headers.get("X-File-Name") ?? "cover-image"
+        ).slice(0, 1000);
+      }
+      let bytes: Buffer | undefined;
+      if (request.method === "POST") {
+        bytes = await readBytes(request, documentChunkSize);
+        const schema =
+          action === "document" ? businessDocumentSchema : businessCoverSchema;
+        const chunked =
+          action === "document" || request.headers.has("X-Upload-Id");
+        const { size } = schema.parse({
+          type: mime,
+          size: chunked
+            ? Number(request.headers.get("X-Upload-Size"))
+            : bytes.length,
+        });
+        if (chunked) {
           const offset = z.coerce
             .number()
             .int()
@@ -139,6 +154,8 @@ async function handle(request: NextRequest, context: Context) {
             .lt(size)
             .multipleOf(documentChunkSize)
             .parse(request.headers.get("X-Upload-Offset"));
+          if (bytes.length !== Math.min(documentChunkSize, size - offset))
+            throw new Error("size");
           uploadHeaders["X-Upload-Offset"] = String(offset);
           uploadHeaders["X-Upload-Size"] = String(size);
           uploadHeaders["X-Upload-Id"] = z
@@ -146,24 +163,7 @@ async function handle(request: NextRequest, context: Context) {
             .uuid()
             .parse(request.headers.get("X-Upload-Id"));
         }
-      } else if (request.method === "POST") {
-        uploadHeaders["X-File-Name"] = (
-          request.headers.get("X-File-Name") ?? "cover-image"
-        ).slice(0, 1000);
       }
-      if (
-        request.method === "POST" &&
-        action === "cover" &&
-        !["image/jpeg", "image/png"].includes(mime ?? "")
-      )
-        throw new Error("image type");
-      const bytes =
-        request.method === "POST"
-          ? await readBytes(
-              request,
-              action === "document" ? documentChunkSize : 4 * 1024 * 1024,
-            )
-          : undefined;
       const response = await fetch(
         `${base.replace(/\/$/, "").replace(/\/v1$/, "")}/v1/agents/flow/hosted-forms/business_setup/${action}`,
         {

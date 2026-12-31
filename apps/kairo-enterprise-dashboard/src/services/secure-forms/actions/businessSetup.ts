@@ -16,8 +16,9 @@ export type BusinessSetupFields = Record<string, string | string[]>;
 export const businessCoverSchema = z.object({
   size: z
     .number()
+    .int()
     .min(1, "Choose an image.")
-    .max(4 * 1024 * 1024, "Choose an image up to 4 MB."),
+    .max(5 * 1024 * 1024, "Choose an image up to 5 MB."),
   type: z.enum(["image/jpeg", "image/png"], {
     message: "Choose a JPEG or PNG image.",
   }),

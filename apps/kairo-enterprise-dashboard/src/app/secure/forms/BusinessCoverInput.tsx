@@ -84,7 +84,7 @@ export default function BusinessCoverInput({
         message={{
           type: "info",
           content:
-            "JPEG or PNG, up to 4 MB. Customers will see this on your store.",
+            "JPEG or PNG, up to 5 MB. Customers will see this on your store.",
         }}
       />
       {session.data.coverUrl && (
