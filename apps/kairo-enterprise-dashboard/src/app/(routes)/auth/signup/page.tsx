@@ -117,8 +117,9 @@ export default function EnterpriseSignupPage() {
   );
   useOAuthStatusNotification(URL.SIGNUP_URL);
 
-  const clearFieldError = (field: keyof SignupWithEmailAndPasswordFieldErrors) =>
-    setFieldErrors((current) => ({ ...current, [field]: undefined }));
+  const clearFieldError = (
+    field: keyof SignupWithEmailAndPasswordFieldErrors,
+  ) => setFieldErrors((current) => ({ ...current, [field]: undefined }));
 
   const handleVerified = useCallback(
     async (response: Record<string, unknown>) => {
@@ -196,6 +197,7 @@ export default function EnterpriseSignupPage() {
             : "/kairo-assets/kairo-logo.svg"
         }
         alt="Kairo"
+        loading="eager"
         width={100}
         height={100}
         className="logo"
@@ -311,7 +313,7 @@ export default function EnterpriseSignupPage() {
               {loading ? "Signing up..." : "Sign up"}
             </Button>
 
-            <p className="account-prompt">
+            <div className="account-prompt">
               Already have an account?{" "}
               <Button
                 type="button"
@@ -321,7 +323,7 @@ export default function EnterpriseSignupPage() {
               >
                 Login with email and password instead
               </Button>
-            </p>
+            </div>
 
             <OrDivider>Or</OrDivider>
 
