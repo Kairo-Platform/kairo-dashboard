@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { DM_Sans } from "next/font/google";
-import Script from "next/script";
 import Theme from "./styles/Theme";
 import "./globals.css";
 import "./styles/notifications.css";
@@ -55,9 +54,9 @@ export default async function RootLayout({
     <html lang="en" className={`${satoshi.variable} ${dmSans.variable}`}>
       <body>
         {nonce && (
-          <Script id="sc-csp-nonce" nonce={nonce} strategy="beforeInteractive">
-            {`window.__webpack_nonce__ = ${JSON.stringify(nonce)};`}
-          </Script>
+          <script id="sc-csp-nonce" nonce={nonce} suppressHydrationWarning>
+            {"window.__webpack_nonce__ = document.currentScript.nonce;"}
+          </script>
         )}
         <StyledRegistry nonce={nonce}>
           <Theme>

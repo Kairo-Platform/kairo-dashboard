@@ -139,7 +139,12 @@ export default function EnterpriseLoginPage() {
 
       router.replace(URL.DASHBOARD_URL);
     } catch (error) {
-      showErrorNotification({ message: parseApiError(error, "Sign in failed. Check your credentials.") });
+      showErrorNotification({
+        message: parseApiError(
+          error,
+          "Sign in failed. Check your credentials.",
+        ),
+      });
     } finally {
       setLoading(false);
     }
@@ -154,6 +159,7 @@ export default function EnterpriseLoginPage() {
             : "/kairo-assets/kairo-logo.svg"
         }
         alt="Kairo"
+        loading="eager"
         width={100}
         height={100}
         className="logo"
@@ -221,7 +227,7 @@ export default function EnterpriseLoginPage() {
               {loading ? "Signing in..." : "Sign in"}
             </Button>
 
-            <p className="account-prompt">
+            <div className="account-prompt">
               Don&apos;t have an account?{" "}
               <Button
                 type="button"
@@ -231,7 +237,7 @@ export default function EnterpriseLoginPage() {
               >
                 Sign up instead
               </Button>
-            </p>
+            </div>
 
             <OrDivider>Or</OrDivider>
 
