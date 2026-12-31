@@ -157,7 +157,8 @@ export type ChannelAuthorization = {
 };
 
 export type ChannelAuthorizationStatus = {
-  status: "PENDING" | "PROCESSING" | "CONNECTED" | "FAILED" | "CANCELLED" | "EXPIRED";
+  status:
+    "PENDING" | "PROCESSING" | "CONNECTED" | "FAILED" | "CANCELLED" | "EXPIRED";
   expiresAt: string;
 };
 
@@ -231,6 +232,9 @@ export type BackendConversationSchemaMeta = {
   triggerConditions?: FlowTriggerCondition | FlowTriggerCondition[];
   intents?: BackendSchemaOption[];
   templateTypes?: BackendSchemaOption[];
+  merchantDispatch?: boolean;
+  maxLength?: number;
+  suffix?: string;
   variables?: BackendSchemaVariable[];
   automation?: BackendSchemaField[];
 };
@@ -310,8 +314,7 @@ export type BackendBankingBackendRequest = {
 };
 
 export type BackendBankingBackendState =
-  | { configured: true; kind: string }
-  | { configured: false; kind: null };
+  { configured: true; kind: string } | { configured: false; kind: null };
 
 export type BackendBankingBackendResponse = BackendBankingBackendState & {
   status: "saved";

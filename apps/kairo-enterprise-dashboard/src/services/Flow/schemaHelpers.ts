@@ -259,6 +259,9 @@ export function mergeConversationMessageVariables(
   customVariables: SchemaMessageVariable[] = [],
   flowVariables: SchemaMessageVariable[] = [],
 ): SchemaMessageVariable[] {
+  if (conversationSchema?.merchantDispatch) {
+    return toMessageVariables(conversationSchema.variables);
+  }
   const byToken = new Map<string, SchemaMessageVariable>();
 
   for (const variable of flowVariables) {
@@ -387,7 +390,8 @@ export function mergeBuiltInCatalogWithSchema<
         title: label,
         description: entry.description ?? builtIn?.description ?? "",
         conversationsTitle: `${label} conversations`,
-        kind: builtIn ? "built-in" : "custom",
+        kind: builtIn || entry.merchantDispatch ? "built-in" : "custom",
+        icon: builtIn?.icon ?? existingCustom?.icon ?? "fluent:chat-24-regular",
       } as T,
     ];
   });
