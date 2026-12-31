@@ -12,10 +12,7 @@ export type SelectOption = {
 };
 
 export type GeneralSettingsSection =
-  | "setup"
-  | "ai-behaviour"
-  | "guardrails"
-  | "knowledge";
+  "setup" | "ai-behaviour" | "guardrails" | "knowledge";
 
 export type KnowledgeItem = {
   id: string;
@@ -139,7 +136,10 @@ export type ConversationDefaults = {
 };
 
 export type ConversationSettingsSavePayload = {
-  conversations: Record<string, import("@/services/Flow").BackendConversationType>;
+  conversations: Record<
+    string,
+    import("@/services/Flow").BackendConversationType
+  >;
 };
 
 export type FlowConversationSettingsHandle = {

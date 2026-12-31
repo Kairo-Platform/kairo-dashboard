@@ -233,6 +233,7 @@ export type BackendConversationSchemaMeta = {
   intents?: BackendSchemaOption[];
   templateTypes?: BackendSchemaOption[];
   merchantDispatch?: boolean;
+  quickReplyActions?: BackendSchemaOption[];
   maxLength?: number;
   suffix?: string;
   variables?: BackendSchemaVariable[];

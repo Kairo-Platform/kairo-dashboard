@@ -45,6 +45,19 @@ const FlowConversationSettingsPageContainer = styled.div`
     }
   }
 
+  .FlowConversationSettings__nav {
+    max-height: max(9rem, calc(100svh - 80px - 12.25rem));
+    overflow-y: auto;
+
+    > * {
+      flex-shrink: 0;
+    }
+
+    @media (max-width: ${({ theme }) => theme.breakpoint.xl}) {
+      max-height: 40svh;
+    }
+  }
+
   .FlowConversationSettingsPage__headerActions {
     flex-shrink: 0;
   }

@@ -171,7 +171,7 @@ export function fromBackendConversationType(
         id: crypto.randomUUID(),
         label: button.label,
         action: button.action,
-        buttonType: button.type,
+        buttonType: button.type ?? "REPLY",
         payload: { ...button.payload },
         labelCustomized: true,
       })) ?? config.buttons,

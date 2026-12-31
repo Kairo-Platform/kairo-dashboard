@@ -366,6 +366,17 @@ export const FlowConversationSettings = forwardRef<
 
       const snapshot: Record<string, ConversationTypeConfig> = {};
       for (const [id, config] of Object.entries(settingsRef.current)) {
+        const schema = findConversationSchema(flowSchema, id);
+        if (
+          schema?.merchantDispatch &&
+          config.buttons.some(
+            (button) => !button.label.trim() || !button.action,
+          )
+        ) {
+          throw new Error(
+            `Complete each quick reply for ${schema.displayName ?? id} before saving.`,
+          );
+        }
         snapshot[id] = cloneTypeConfig(config);
       }
       const before = toBackendConversationsMap(
@@ -409,11 +420,13 @@ export const FlowConversationSettings = forwardRef<
 
   const buttonActionOptions = useMemo(
     () =>
-      toSelectOptions(
-        flowSchema?.buttonActions,
-        FALLBACK_BUTTON_ACTION_OPTIONS,
-      ),
-    [flowSchema],
+      merchantDispatch
+        ? toSelectOptions(activeConversationSchema?.quickReplyActions)
+        : toSelectOptions(
+            flowSchema?.buttonActions,
+            FALLBACK_BUTTON_ACTION_OPTIONS,
+          ),
+    [flowSchema, merchantDispatch, activeConversationSchema],
   );
 
   const getButtonPayloadFields = (actionValue: string) => {
@@ -658,9 +671,19 @@ export const FlowConversationSettings = forwardRef<
   };
 
   const addConversationButton = () => {
-    updateConversation({
-      buttons: [...activeConfig.buttons, createEmptyButton()],
-    });
+    const button = createEmptyButton();
+    if (merchantDispatch) {
+      const action = buttonActionOptions.find(
+        (option) =>
+          option.value === "REPLY_TO_MERCHANT" ||
+          !activeConfig.buttons.some((item) => item.action === option.value),
+      );
+      if (!action || activeConfig.buttons.length >= 3) return;
+      button.action = action.value;
+      button.buttonType = "REPLY";
+      button.label = action.value === "REPLY_TO_MERCHANT" ? "" : action.label;
+    }
+    updateConversation({ buttons: [...activeConfig.buttons, button] });
   };
 
   const removeConversationButton = (buttonId: string) => {
@@ -957,147 +980,188 @@ export const FlowConversationSettings = forwardRef<
           </div>
         </div>
 
-        {!merchantDispatch && (
-          <>
-            <div className="FlowConversationSettings__buttonsSection">
-              <div className="FlowConversationSettings__sectionHeader">
-                <p className="FlowConversationSettings__messageEditorTitle">
-                  Button
-                </p>
-                <button
-                  type="button"
-                  className="FlowConversationSettings__ghostButton"
-                  onClick={() => addConversationButton()}
-                >
-                  <Icon icon="basil:plus-outline" width={16} height={16} />
-                  Add button
-                </button>
-              </div>
+        {(!merchantDispatch || buttonActionOptions.length > 0) && (
+          <div className="FlowConversationSettings__buttonsSection">
+            <div className="FlowConversationSettings__sectionHeader">
+              <p className="FlowConversationSettings__messageEditorTitle">
+                Button
+              </p>
+              <button
+                type="button"
+                className="FlowConversationSettings__ghostButton"
+                disabled={merchantDispatch && activeConfig.buttons.length >= 3}
+                onClick={() => addConversationButton()}
+              >
+                <Icon icon="basil:plus-outline" width={16} height={16} />
+                Add button
+              </button>
+            </div>
 
-              <div className="FlowConversationSettings__buttonsCard">
-                {activeConfig.buttons.map((button, index) => (
-                  <div
-                    key={button.id}
-                    className="FlowConversationSettings__buttonRow"
-                    style={
-                      {
-                        "--button-field-count":
-                          3 + getButtonPayloadFields(button.action).length,
-                      } as CSSProperties
+            <div className="FlowConversationSettings__buttonsCard">
+              {activeConfig.buttons.map((button, index) => (
+                <div
+                  key={button.id}
+                  className="FlowConversationSettings__buttonRow"
+                  style={
+                    {
+                      "--button-field-count":
+                        3 + getButtonPayloadFields(button.action).length,
+                    } as CSSProperties
+                  }
+                >
+                  <FormInput
+                    label={index === 0 ? "Button label" : undefined}
+                    name={`button-label-${button.id}`}
+                    aria-label={`Button label ${index + 1}`}
+                    maxLength={merchantDispatch ? 20 : undefined}
+                    message={
+                      merchantDispatch && !button.label.trim()
+                        ? { type: "error", content: "Enter a button label." }
+                        : undefined
                     }
-                  >
-                    <FormInput
-                      label={index === 0 ? "Button label" : undefined}
-                      name={`button-label-${button.id}`}
-                      value={button.label}
-                      onChange={(event) =>
-                        updateConversationButton(button.id, {
-                          label: event.target.value,
-                          labelCustomized: true,
-                        })
-                      }
-                      placeholder="Enter label"
-                    />
-                    <SelectInput
-                      label={index === 0 ? "Action" : undefined}
-                      placeholder="Select action"
-                      options={buttonActionOptions}
-                      value={button.action}
-                      onChange={(val: string | { value: string }) => {
-                        const action = handleSelectValue(val);
-                        const actionSchema = flowSchema?.buttonActions.find(
-                          (option) => option.value === action,
-                        );
+                    value={button.label}
+                    onChange={(event) =>
+                      updateConversationButton(button.id, {
+                        label: event.target.value,
+                        labelCustomized: true,
+                      })
+                    }
+                    placeholder="Enter label"
+                  />
+                  <SelectInput
+                    label={index === 0 ? "Action" : undefined}
+                    placeholder="Select action"
+                    options={
+                      merchantDispatch
+                        ? buttonActionOptions.filter(
+                            (option) =>
+                              option.value === "REPLY_TO_MERCHANT" ||
+                              !activeConfig.buttons.some(
+                                (other) =>
+                                  other.id !== button.id &&
+                                  other.action === option.value,
+                              ),
+                          )
+                        : buttonActionOptions
+                    }
+                    value={button.action}
+                    onChange={(val: string | { value: string }) => {
+                      const action = handleSelectValue(val);
+                      if (merchantDispatch) {
                         updateConversationButton(button.id, {
                           action,
-                          buttonType:
-                            actionSchema?.type ??
-                            (action === "OPEN_LINK" ? "URL" : "REPLY"),
-                          ...(!button.labelCustomized
-                            ? {
-                                label: getButtonActionLabel(
+                          buttonType: "REPLY",
+                          payload: {},
+                          labelCustomized: false,
+                          label:
+                            action === "REPLY_TO_MERCHANT"
+                              ? ""
+                              : getButtonActionLabel(
                                   action,
                                   buttonActionOptions,
                                 ),
-                              }
-                            : {}),
-                          payload: {},
                         });
-                      }}
-                    />
-                    <SelectInput
-                      label={index === 0 ? "Button type" : undefined}
-                      placeholder="Select type"
-                      options={buttonTypeOptions.filter((option) => {
-                        const action = flowSchema?.buttonActions.find(
-                          (item) => item.value === button.action,
-                        );
-                        return !action?.type || option.value === action.type;
-                      })}
-                      value={button.buttonType}
-                      onChange={(val: string | { value: string }) =>
+                        return;
+                      }
+                      const actionSchema = flowSchema?.buttonActions.find(
+                        (option) => option.value === action,
+                      );
+                      updateConversationButton(button.id, {
+                        action,
+                        buttonType:
+                          actionSchema?.type ??
+                          (action === "OPEN_LINK" ? "URL" : "REPLY"),
+                        ...(!button.labelCustomized
+                          ? {
+                              label: getButtonActionLabel(
+                                action,
+                                buttonActionOptions,
+                              ),
+                            }
+                          : {}),
+                        payload: {},
+                      });
+                    }}
+                  />
+                  <SelectInput
+                    label={index === 0 ? "Button type" : undefined}
+                    placeholder="Select type"
+                    options={
+                      merchantDispatch
+                        ? [{ value: "REPLY", label: "Quick reply" }]
+                        : buttonTypeOptions.filter((option) => {
+                            const action = flowSchema?.buttonActions.find(
+                              (item) => item.value === button.action,
+                            );
+                            return (
+                              !action?.type || option.value === action.type
+                            );
+                          })
+                    }
+                    value={button.buttonType}
+                    onChange={(val: string | { value: string }) =>
+                      updateConversationButton(button.id, {
+                        buttonType: handleSelectValue(val),
+                      })
+                    }
+                  />
+                  {getButtonPayloadFields(button.action).map((field) => (
+                    <FormInput
+                      key={field.key}
+                      label={field.key === "url" ? "URL" : field.key}
+                      name={`button-payload-${button.id}-${field.key}`}
+                      value={button.payload[field.key] ?? ""}
+                      required={field.required}
+                      onChange={(event) =>
                         updateConversationButton(button.id, {
-                          buttonType: handleSelectValue(val),
+                          payload: {
+                            ...button.payload,
+                            [field.key]: event.target.value,
+                          },
                         })
                       }
+                      placeholder={
+                        field.type === "URI"
+                          ? "https://example.com"
+                          : field.description
+                      }
                     />
-                    {getButtonPayloadFields(button.action).map((field) => (
-                      <FormInput
-                        key={field.key}
-                        label={field.key === "url" ? "URL" : field.key}
-                        name={`button-payload-${button.id}-${field.key}`}
-                        value={button.payload[field.key] ?? ""}
-                        required={field.required}
-                        onChange={(event) =>
-                          updateConversationButton(button.id, {
-                            payload: {
-                              ...button.payload,
-                              [field.key]: event.target.value,
-                            },
-                          })
-                        }
-                        placeholder={
-                          field.type === "URI"
-                            ? "https://example.com"
-                            : field.description
-                        }
-                      />
-                    ))}
-                    <button
-                      type="button"
-                      className="FlowConversationSettings__deleteButton"
-                      aria-label="Delete button"
-                      onClick={() => removeConversationButton(button.id)}
-                    >
-                      <Icon
-                        icon="fluent:delete-12-regular"
-                        width={20}
-                        height={20}
-                      />
-                    </button>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                  <button
+                    type="button"
+                    className="FlowConversationSettings__deleteButton"
+                    aria-label="Delete button"
+                    onClick={() => removeConversationButton(button.id)}
+                  >
+                    <Icon
+                      icon="fluent:delete-12-regular"
+                      width={20}
+                      height={20}
+                    />
+                  </button>
+                </div>
+              ))}
             </div>
-
-            <div>
-              <SelectInput
-                label="Fall back language"
-                placeholder="Select language"
-                options={fallbackLanguageOptions}
-                value={activeConfig.fallbackLanguage}
-                onChange={(val: string | { value: string }) =>
-                  updateConversation({
-                    fallbackLanguage: handleSelectValue(val),
-                  })
-                }
-              />
-              <div className="FlowConversationSettings__fallbackHint">
-                <Icon icon="si:warning-line" width={16} height={16} />
-                Used when selected language is unavailable.
-              </div>
+          </div>
+        )}
+        {!merchantDispatch && (
+          <div>
+            <SelectInput
+              label="Fall back language"
+              placeholder="Select language"
+              options={fallbackLanguageOptions}
+              value={activeConfig.fallbackLanguage}
+              onChange={(val: string | { value: string }) =>
+                updateConversation({
+                  fallbackLanguage: handleSelectValue(val),
+                })
+              }
+            />
+            <div className="FlowConversationSettings__fallbackHint">
+              <Icon icon="si:warning-line" width={16} height={16} />
+              Used when selected language is unavailable.
             </div>
-          </>
+          </div>
         )}
       </div>
     );
